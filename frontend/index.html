@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SVPCET BusTrack — Login</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --g1:#0a5c2e;--g2:#12803f;--g3:#1aab55;--g4:#22d46a;--g5:#6effa8;
+  --dark:#060f09;--dark2:#0d1f12;--card:#111f16;--border:#1e3d28;
+  --text:#e8f5ee;--muted:#7aad8f;--white:#ffffff;
+  --red:#ff4444;--amber:#ffb020;
+  --radius:14px;--transition:0.25s cubic-bezier(.4,0,.2,1);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;font-family:'DM Sans',sans-serif;background:var(--dark);color:var(--text);overflow-x:hidden;}
+
+/* ── BACKGROUND ── */
+.bg{position:fixed;inset:0;z-index:0;}
+.bg-grid{
+  position:absolute;inset:0;
+  background-image:
+    linear-gradient(rgba(26,171,85,.06) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(26,171,85,.06) 1px,transparent 1px);
+  background-size:48px 48px;
+}
+.bg-glow{
+  position:absolute;width:600px;height:600px;border-radius:50%;
+  background:radial-gradient(circle,rgba(18,128,63,.18) 0%,transparent 70%);
+  top:-100px;left:-100px;animation:drift 12s ease-in-out infinite alternate;
+}
+.bg-glow2{
+  position:absolute;width:400px;height:400px;border-radius:50%;
+  background:radial-gradient(circle,rgba(26,171,85,.12) 0%,transparent 70%);
+  bottom:-80px;right:-80px;animation:drift 9s ease-in-out infinite alternate-reverse;
+}
+@keyframes drift{to{transform:translate(40px,30px);}}
+
+/* ── LAYOUT ── */
+.layout{position:relative;z-index:1;min-height:100vh;display:grid;grid-template-columns:1fr 1fr;}
+@media(max-width:800px){.layout{grid-template-columns:1fr;}}
+
+/* ── LEFT PANEL ── */
+.left{
+  padding:48px;display:flex;flex-direction:column;justify-content:space-between;
+  background:linear-gradient(135deg,rgba(10,92,46,.6) 0%,rgba(6,15,9,.4) 100%);
+  border-right:1px solid var(--border);
+}
+.brand{display:flex;align-items:center;gap:14px;}
+.brand-icon{
+  width:52px;height:52px;background:var(--g3);border-radius:14px;
+  display:flex;align-items:center;justify-content:center;font-size:26px;
+  box-shadow:0 0 30px rgba(26,171,85,.4);
+}
+.brand-name{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;letter-spacing:-.5px;}
+.brand-name span{color:var(--g4);}
+.hero{flex:1;display:flex;flex-direction:column;justify-content:center;padding:40px 0;}
+.hero-tag{
+  display:inline-flex;align-items:center;gap:8px;
+  background:rgba(26,171,85,.15);border:1px solid rgba(26,171,85,.3);
+  border-radius:100px;padding:6px 16px;font-size:13px;color:var(--g5);
+  margin-bottom:24px;width:fit-content;
+}
+.hero-tag::before{content:'';width:7px;height:7px;background:var(--g4);border-radius:50%;animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.5;transform:scale(.7);}}
+.hero h1{font-family:'Syne',sans-serif;font-size:clamp(32px,4vw,52px);font-weight:800;line-height:1.1;margin-bottom:20px;}
+.hero h1 em{font-style:normal;color:var(--g4);}
+.hero p{font-size:16px;color:var(--muted);line-height:1.7;max-width:420px;margin-bottom:40px;}
+.stats{display:flex;gap:32px;flex-wrap:wrap;}
+.stat{border-left:2px solid var(--g3);padding-left:16px;}
+.stat-num{font-family:'Syne',sans-serif;font-size:26px;font-weight:800;color:var(--g4);}
+.stat-label{font-size:12px;color:var(--muted);margin-top:2px;}
+.stops-ticker{
+  background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:12px;
+  padding:16px 20px;
+}
+.stops-ticker h4{font-size:11px;text-transform:uppercase;letter-spacing:2px;color:var(--muted);margin-bottom:12px;}
+.stop-item{display:flex;align-items:center;gap:10px;padding:6px 0;font-size:13px;color:var(--text);}
+.stop-dot{width:8px;height:8px;border-radius:50%;background:var(--g3);flex-shrink:0;}
+.stop-dot.active{background:var(--g4);box-shadow:0 0 8px var(--g4);}
+.stop-time{margin-left:auto;color:var(--muted);font-size:12px;}
+
+/* ── RIGHT PANEL ── */
+.right{
+  padding:48px;display:flex;align-items:center;justify-content:center;
+  background:rgba(6,15,9,.6);
+}
+.form-container{width:100%;max-width:440px;}
+.form-container h2{font-family:'Syne',sans-serif;font-size:28px;font-weight:700;margin-bottom:6px;}
+.form-container p{color:var(--muted);font-size:14px;margin-bottom:32px;}
+
+/* Role Tabs */
+.role-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:28px;}
+.role-tab{
+  padding:12px 8px;border-radius:10px;border:1px solid var(--border);
+  background:var(--card);cursor:pointer;text-align:center;
+  transition:var(--transition);font-size:13px;color:var(--muted);
+}
+.role-tab:hover{border-color:var(--g3);color:var(--text);}
+.role-tab.active{background:rgba(26,171,85,.15);border-color:var(--g3);color:var(--g4);}
+.role-tab .tab-icon{font-size:20px;display:block;margin-bottom:4px;}
+.role-tab .tab-label{font-weight:500;}
+
+/* Form Tabs (Login / Register) */
+.form-mode{display:flex;gap:0;margin-bottom:28px;background:var(--card);border-radius:10px;padding:4px;border:1px solid var(--border);}
+.mode-btn{
+  flex:1;padding:9px;border-radius:8px;border:none;background:none;
+  color:var(--muted);font-size:13px;font-weight:500;cursor:pointer;transition:var(--transition);
+  font-family:'DM Sans',sans-serif;
+}
+.mode-btn.active{background:var(--g2);color:var(--white);}
+
+/* Form */
+.form-section{display:none;}
+.form-section.active{display:block;}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.form-grid.cols1{grid-template-columns:1fr;}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px;}
+.field label{font-size:12px;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;}
+.field input,.field select{
+  padding:12px 14px;border-radius:10px;border:1px solid var(--border);
+  background:var(--card);color:var(--text);font-size:14px;font-family:'DM Sans',sans-serif;
+  transition:var(--transition);outline:none;width:100%;
+}
+.field input:focus,.field select:focus{border-color:var(--g3);box-shadow:0 0 0 3px rgba(26,171,85,.12);}
+.field input::placeholder{color:#3a5c46;}
+.field select option{background:var(--dark2);}
+.field-hint{font-size:11px;color:var(--muted);margin-top:2px;}
+
+/* Section Divider */
+.section-divider{
+  font-size:11px;text-transform:uppercase;letter-spacing:1.5px;
+  color:var(--g3);margin:16px 0 12px;font-weight:600;
+  display:flex;align-items:center;gap:10px;
+}
+.section-divider::after{content:'';flex:1;height:1px;background:var(--border);}
+
+/* Submit Button */
+.btn-submit{
+  width:100%;padding:15px;border-radius:12px;border:none;
+  background:linear-gradient(135deg,var(--g2),var(--g3));
+  color:var(--white);font-size:15px;font-weight:600;
+  font-family:'Syne',sans-serif;cursor:pointer;transition:var(--transition);
+  margin-top:8px;letter-spacing:.3px;
+  box-shadow:0 4px 20px rgba(26,171,85,.35);
+}
+.btn-submit:hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(26,171,85,.45);}
+.btn-submit:active{transform:translateY(0);}
+.btn-submit:disabled{opacity:.6;cursor:not-allowed;transform:none;}
+
+/* Alert */
+.alert{
+  padding:12px 16px;border-radius:10px;font-size:13px;margin-bottom:16px;
+  display:none;align-items:center;gap:10px;
+}
+.alert.error{background:rgba(255,68,68,.12);border:1px solid rgba(255,68,68,.3);color:#ff8888;display:flex;}
+.alert.success{background:rgba(26,171,85,.12);border:1px solid rgba(26,171,85,.3);color:var(--g5);display:flex;}
+
+/* Demo Credentials */
+.demo-box{
+  margin-top:20px;padding:14px;border-radius:10px;
+  background:rgba(26,171,85,.06);border:1px solid rgba(26,171,85,.2);
+}
+.demo-box h4{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--g4);margin-bottom:8px;}
+.demo-cred{font-size:12px;color:var(--muted);display:flex;justify-content:space-between;padding:3px 0;}
+.demo-cred span{color:var(--text);}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:4px;}
+::-webkit-scrollbar-track{background:var(--dark);}
+::-webkit-scrollbar-thumb{background:var(--g2);border-radius:4px;}
+
+/* Mobile */
+@media(max-width:800px){
+  .left{display:none;}
+  .right{padding:24px;}
+}
+</style>
+</head>
+<body>
+
+<div class="bg">
+  <div class="bg-grid"></div>
+  <div class="bg-glow"></div>
+  <div class="bg-glow2"></div>
+</div>
+
+<div class="layout">
+
+  <!-- ═══ LEFT PANEL ═══ -->
+  <div class="left">
+    <div class="brand">
+      <div class="brand-icon">🚌</div>
+      <div>
+        <div class="brand-name">SVPCET <span>BusTrack</span></div>
+        <div style="font-size:12px;color:var(--muted);">St. Vincent Pallotti College, Nagpur</div>
+      </div>
+    </div>
+
+    <div class="hero">
+      <div class="hero-tag">🟢 4 Buses Live Now</div>
+      <h1>Track Your Bus.<br/><em>Reach On Time.</em><br/>Every Day.</h1>
+      <p>Real-time GPS tracking, UID attendance, SOS emergency alerts, and live route updates — built exclusively for SVPCET students and staff.</p>
+      <div class="stats">
+        <div class="stat"><div class="stat-num">500+</div><div class="stat-label">Students</div></div>
+        <div class="stat"><div class="stat-num">4</div><div class="stat-label">Routes</div></div>
+        <div class="stat"><div class="stat-num">5s</div><div class="stat-label">GPS Update</div></div>
+        <div class="stat"><div class="stat-num">24/7</div><div class="stat-label">Tracking</div></div>
+      </div>
+    </div>
+
+    <div class="stops-ticker">
+      <h4>🗺️ Today's Active Routes</h4>
+      <div class="stop-item"><div class="stop-dot active"></div>Bardi Chowk → SVPCET<div class="stop-time">7:10 AM</div></div>
+      <div class="stop-item"><div class="stop-dot active"></div>Manewada Ring Road → SVPCET<div class="stop-time">7:00 AM</div></div>
+      <div class="stop-item"><div class="stop-dot"></div>Chatrapati Nagar → SVPCET<div class="stop-time">7:15 AM</div></div>
+      <div class="stop-item"><div class="stop-dot"></div>Dharampeth → SVPCET<div class="stop-time">7:20 AM</div></div>
+    </div>
+  </div>
+
+  <!-- ═══ RIGHT PANEL ═══ -->
+  <div class="right">
+    <div class="form-container">
+
+      <h2>Welcome Back 👋</h2>
+      <p>Sign in to your SVPCET BusTrack account</p>
+
+      <!-- Role Selector -->
+      <div class="role-tabs">
+        <div class="role-tab active" onclick="setRole('student',this)">
+          <span class="tab-icon">🎓</span>
+          <span class="tab-label">Student</span>
+        </div>
+        <div class="role-tab" onclick="setRole('driver',this)">
+          <span class="tab-icon">🚌</span>
+          <span class="tab-label">Driver</span>
+        </div>
+        <div class="role-tab" onclick="setRole('admin',this)">
+          <span class="tab-icon">🛡️</span>
+          <span class="tab-label">Admin</span>
+        </div>
+      </div>
+
+      <!-- Login / Register Toggle -->
+      <div class="form-mode" id="formMode">
+        <button class="mode-btn active" onclick="setMode('login',this)">Sign In</button>
+        <button class="mode-btn" onclick="setMode('register',this)" id="registerBtn">Register</button>
+      </div>
+
+      <!-- Alert Box -->
+      <div class="alert" id="alert"></div>
+
+      <!-- ══ LOGIN FORM ══ -->
+      <div class="form-section active" id="loginForm">
+        <div class="field">
+          <label id="loginIdLabel">PRN / Email</label>
+          <input type="text" id="loginId" placeholder="e.g. 21BCE0001 or rahul@svpcet.ac.in"/>
+        </div>
+        <div class="field">
+          <label>Password</label>
+          <input type="password" id="loginPwd" placeholder="Your password"/>
+        </div>
+        <button class="btn-submit" onclick="doLogin()" id="loginBtn">Sign In →</button>
+
+        <div class="demo-box">
+          <h4>🔑 Demo Credentials</h4>
+          <div class="demo-cred">Student: 21BCE0001 <span>student123</span></div>
+          <div class="demo-cred">Driver: DRV-101 <span>driver123</span></div>
+          <div class="demo-cred">Admin: admin@svpcet.ac.in <span>admin123</span></div>
+        </div>
+      </div>
+
+      <!-- ══ STUDENT REGISTER FORM ══ -->
+      <div class="form-section" id="registerStudent" style="max-height:60vh;overflow-y:auto;padding-right:4px;">
+        <div class="section-divider">Personal Information</div>
+        <div class="form-grid">
+          <div class="field"><label>Full Name *</label><input type="text" id="s_name" placeholder="Rahul Sharma"/></div>
+          <div class="field"><label>Date of Birth *</label><input type="date" id="s_dob"/></div>
+          <div class="field"><label>Gender *</label>
+            <select id="s_gender"><option value="">Select</option><option>Male</option><option>Female</option><option>Other</option></select>
+          </div>
+          <div class="field"><label>Mobile Number *</label><input type="tel" id="s_mobile" placeholder="9876543210"/></div>
+        </div>
+        <div class="field"><label>Home Address *</label><input type="text" id="s_address" placeholder="12, Bardi Nagar, Nagpur"/></div>
+
+        <div class="section-divider">Academic Details</div>
+        <div class="form-grid">
+          <div class="field"><label>PRN *</label><input type="text" id="s_prn" placeholder="21BCE0001"/></div>
+          <div class="field"><label>Roll No *</label><input type="text" id="s_roll" placeholder="21"/></div>
+          <div class="field"><label>Branch *</label>
+            <select id="s_branch"><option value="">Select</option><option>CSE</option><option>IT</option><option>ENTC</option><option>Mechanical</option><option>Civil</option><option>Electrical</option></select>
+          </div>
+          <div class="field"><label>Year *</label>
+            <select id="s_year"><option value="">Select</option><option>FE</option><option>SE</option><option>TE</option><option>BE</option></select>
+          </div>
+          <div class="field"><label>Division *</label><input type="text" id="s_div" placeholder="A"/></div>
+          <div class="field"><label>College Email *</label><input type="email" id="s_email" placeholder="prn@svpcet.ac.in"/></div>
+        </div>
+
+        <div class="section-divider">Parent / Guardian</div>
+        <div class="form-grid">
+          <div class="field"><label>Parent/Guardian Name *</label><input type="text" id="s_pname" placeholder="Suresh Sharma"/></div>
+          <div class="field"><label>Relation *</label>
+            <select id="s_relation"><option value="">Select</option><option>Father</option><option>Mother</option><option>Guardian</option></select>
+          </div>
+          <div class="field"><label>Parent Mobile *</label><input type="tel" id="s_pmobile" placeholder="9812001122"/></div>
+          <div class="field"><label>Parent Email</label><input type="email" id="s_pemail" placeholder="optional"/></div>
+        </div>
+
+        <div class="section-divider">Bus Details</div>
+        <div class="form-grid">
+          <div class="field"><label>Bus Pass No *</label><input type="text" id="s_pass" placeholder="BP-2425-0123"/>
+            <span class="field-hint">Format: BP-YYYY-NNNN</span></div>
+          <div class="field"><label>UID Card No *</label><input type="text" id="s_uid" placeholder="UID-S-0123"/></div>
+          <div class="field"><label>Route *</label>
+            <select id="s_route"><option value="">Select</option><option value="A">Route A — Bardi</option><option value="B">Route B — Manewada</option><option value="C">Route C — Chatrapati Nagar</option><option value="D">Route D — Dharampeth</option></select>
+          </div>
+          <div class="field"><label>Boarding Stop *</label><input type="text" id="s_stop" placeholder="Bardi Chowk"/></div>
+        </div>
+
+        <div class="section-divider">Account Security</div>
+        <div class="form-grid">
+          <div class="field"><label>Password *</label><input type="password" id="s_pwd" placeholder="Min 8 characters"/></div>
+          <div class="field"><label>Confirm Password *</label><input type="password" id="s_cpwd" placeholder="Re-enter password"/></div>
+        </div>
+
+        <button class="btn-submit" onclick="doRegisterStudent()">Submit Registration →</button>
+        <p style="font-size:12px;color:var(--muted);text-align:center;margin-top:12px;">⏳ Registration requires admin approval. You'll receive an SMS once activated.</p>
+      </div>
+
+      <!-- ══ DRIVER REGISTER FORM ══ -->
+      <div class="form-section" id="registerDriver" style="max-height:60vh;overflow-y:auto;padding-right:4px;">
+        <div class="section-divider">Personal Details</div>
+        <div class="form-grid">
+          <div class="field"><label>Full Name *</label><input type="text" id="d_name" placeholder="Ramesh Yadav"/></div>
+          <div class="field"><label>Date of Birth *</label><input type="date" id="d_dob"/></div>
+          <div class="field"><label>Gender *</label>
+            <select id="d_gender"><option value="">Select</option><option>Male</option><option>Female</option><option>Other</option></select>
+          </div>
+          <div class="field"><label>Blood Group *</label>
+            <select id="d_blood"><option value="">Select</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>O+</option><option>O-</option><option>AB+</option><option>AB-</option></select>
+          </div>
+          <div class="field"><label>Mobile *</label><input type="tel" id="d_mobile" placeholder="7890123456"/></div>
+          <div class="field"><label>Aadhar No *</label><input type="text" id="d_aadhar" placeholder="1234 5678 9012"/></div>
+        </div>
+        <div class="field"><label>Address *</label><input type="text" id="d_address" placeholder="Bardi, Nagpur"/></div>
+
+        <div class="section-divider">Employment Details</div>
+        <div class="form-grid">
+          <div class="field"><label>Employee ID *</label><input type="text" id="d_empid" placeholder="DRV-101"/></div>
+          <div class="field"><label>Designation *</label>
+            <select id="d_desig"><option value="">Select</option><option>Driver</option><option>Sr. Driver</option></select>
+          </div>
+          <div class="field"><label>Joining Date *</label><input type="date" id="d_join"/></div>
+          <div class="field"><label>Years Experience *</label><input type="number" id="d_exp" placeholder="5" min="0"/></div>
+        </div>
+
+        <div class="section-divider">Licence & Bus</div>
+        <div class="form-grid">
+          <div class="field"><label>Licence No *</label><input type="text" id="d_lic" placeholder="MH31-20100012345"/></div>
+          <div class="field"><label>Licence Type *</label>
+            <select id="d_lictype"><option value="">Select</option><option>PSV</option><option>HMV</option><option>LMV</option></select>
+          </div>
+          <div class="field"><label>Licence Valid Until *</label><input type="date" id="d_licval"/></div>
+          <div class="field"><label>Bus Number *</label><input type="text" id="d_bus" placeholder="MH-31-AB-1234"/></div>
+          <div class="field"><label>Assigned Route *</label>
+            <select id="d_route"><option value="">Select</option><option value="A">Route A</option><option value="B">Route B</option><option value="C">Route C</option><option value="D">Route D</option></select>
+          </div>
+          <div class="field"><label>Emergency Contact *</label><input type="text" id="d_emerg" placeholder="Name — 9812341234"/></div>
+        </div>
+
+        <div class="section-divider">Account Security</div>
+        <div class="form-grid">
+          <div class="field"><label>Password *</label><input type="password" id="d_pwd" placeholder="Min 8 characters"/></div>
+          <div class="field"><label>Confirm Password *</label><input type="password" id="d_cpwd" placeholder="Re-enter password"/></div>
+        </div>
+        <button class="btn-submit" onclick="doRegisterDriver()">Register as Driver →</button>
+      </div>
+
+      <!-- ══ ADMIN REGISTER FORM ══ -->
+      <div class="form-section" id="registerAdmin">
+        <div class="section-divider">Admin Information</div>
+        <div class="form-grid">
+          <div class="field"><label>Full Name *</label><input type="text" id="a_name" placeholder="Dr. Vinod Meshram"/></div>
+          <div class="field"><label>Employee ID *</label><input type="text" id="a_empid" placeholder="ADM-001"/></div>
+          <div class="field"><label>Email *</label><input type="email" id="a_email" placeholder="admin@svpcet.ac.in"/></div>
+          <div class="field"><label>Mobile *</label><input type="tel" id="a_mobile" placeholder="9000000001"/></div>
+          <div class="field"><label>Designation *</label><input type="text" id="a_desig" placeholder="Transport Manager"/></div>
+          <div class="field"><label>Department *</label><input type="text" id="a_dept" placeholder="Administration"/></div>
+          <div class="field"><label>Access Level *</label>
+            <select id="a_access"><option value="">Select</option><option value="super_admin">Super Admin</option><option value="transport_admin">Transport Admin</option><option value="view_only">View Only</option></select>
+          </div>
+          <div class="field"><label>Auth Code *</label><input type="password" id="a_code" placeholder="Issued by IT dept"/>
+            <span class="field-hint">Contact IT Department for admin auth code</span></div>
+        </div>
+        <div class="section-divider">Account Security</div>
+        <div class="form-grid">
+          <div class="field"><label>Password *</label><input type="password" id="a_pwd" placeholder="Min 8 characters"/></div>
+          <div class="field"><label>Confirm Password *</label><input type="password" id="a_cpwd" placeholder="Re-enter password"/></div>
+        </div>
+        <button class="btn-submit" onclick="doRegisterAdmin()">Register Admin →</button>
+      </div>
+
+    </div><!-- /form-container -->
+  </div><!-- /right -->
+</div><!-- /layout -->
+
+<script>
+const API = 'http://localhost:8000';
+let currentRole = 'student';
+let currentMode = 'login';
+
+// ── Role Switch ──────────────────────────────────────────────────────
+function setRole(role, el){
+  currentRole = role;
+  document.querySelectorAll('.role-tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+
+  const labels = {student:'PRN / Email', driver:'Employee ID', admin:'Email'};
+  document.getElementById('loginIdLabel').textContent = labels[role];
+
+  // Show/hide register tab for admin
+  document.getElementById('registerBtn').style.display = role === 'admin' ? 'block' : 'block';
+  clearAlert();
+  if(currentMode==='register') showRegisterForm();
+}
+
+// ── Mode Switch ──────────────────────────────────────────────────────
+function setMode(mode, el){
+  currentMode = mode;
+  document.querySelectorAll('.mode-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('loginForm').classList.toggle('active', mode==='login');
+  if(mode==='register') showRegisterForm();
+  else hideRegisterForms();
+  clearAlert();
+}
+
+function showRegisterForm(){
+  hideRegisterForms();
+  const map={student:'registerStudent',driver:'registerDriver',admin:'registerAdmin'};
+  document.getElementById(map[currentRole]).classList.add('active');
+}
+
+function hideRegisterForms(){
+  ['registerStudent','registerDriver','registerAdmin'].forEach(id=>{
+    document.getElementById(id).classList.remove('active');
+  });
+}
+
+// ── Alert ────────────────────────────────────────────────────────────
+function showAlert(msg, type='error'){
+  const el = document.getElementById('alert');
+  el.className = `alert ${type}`;
+  el.textContent = (type==='error'?'⚠️ ':'✅ ') + msg;
+}
+function clearAlert(){
+  const el = document.getElementById('alert');
+  el.className = 'alert';
+}
+
+// ── LOGIN ────────────────────────────────────────────────────────────
+async function doLogin(){
+  const id  = document.getElementById('loginId').value.trim();
+  const pwd = document.getElementById('loginPwd').value;
+  if(!id || !pwd){ showAlert('Please enter your ID and password'); return; }
+
+  const btn = document.getElementById('loginBtn');
+  btn.disabled = true; btn.textContent = 'Signing in…';
+
+  try{
+    const res = await fetch(`${API}/api/auth/login`,{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({identifier:id, password:pwd, role:currentRole})
+    });
+    const data = await res.json();
+    if(!res.ok) throw new Error(data.detail || 'Login failed');
+
+    // Store token & user info
+    localStorage.setItem('token', data.access_token);
+    localStorage.setItem('role',  data.role);
+    localStorage.setItem('name',  data.name);
+    localStorage.setItem('user_id', data.user_id);
+    if(data.extra) localStorage.setItem('extra', JSON.stringify(data.extra));
+
+    showAlert(`Welcome, ${data.name}! Redirecting…`, 'success');
+    setTimeout(()=>{
+      const pages = {student:'dashboard.html', driver:'driver.html', admin:'admin.html'};
+      window.location.href = pages[data.role];
+    }, 1000);
+  } catch(e){
+    showAlert(e.message);
+  } finally{
+    btn.disabled=false; btn.textContent='Sign In →';
+  }
+}
+
+// ── REGISTER STUDENT ─────────────────────────────────────────────────
+async function doRegisterStudent(){
+  const body={
+    full_name:  document.getElementById('s_name').value.trim(),
+    dob:        document.getElementById('s_dob').value,
+    gender:     document.getElementById('s_gender').value,
+    mobile:     document.getElementById('s_mobile').value.trim(),
+    address:    document.getElementById('s_address').value.trim(),
+    prn:        document.getElementById('s_prn').value.trim(),
+    roll_no:    document.getElementById('s_roll').value.trim(),
+    branch:     document.getElementById('s_branch').value,
+    year:       document.getElementById('s_year').value,
+    division:   document.getElementById('s_div').value.trim(),
+    email:      document.getElementById('s_email').value.trim(),
+    parent_name:   document.getElementById('s_pname').value.trim(),
+    relation:      document.getElementById('s_relation').value,
+    parent_mobile: document.getElementById('s_pmobile').value.trim(),
+    parent_email:  document.getElementById('s_pemail').value.trim()||null,
+    bus_pass_no:   document.getElementById('s_pass').value.trim(),
+    uid_card_no:   document.getElementById('s_uid').value.trim(),
+    route_id:      document.getElementById('s_route').value,
+    boarding_stop: document.getElementById('s_stop').value.trim(),
+    password:         document.getElementById('s_pwd').value,
+    confirm_password: document.getElementById('s_cpwd').value,
+  };
+  if(Object.values(body).some(v=>v===''||v===null&&!['parent_email'].includes(v))){
+    showAlert('Please fill all required fields'); return;
+  }
+  await submitRegistration('/api/auth/register/student', body);
+}
+
+// ── REGISTER DRIVER ──────────────────────────────────────────────────
+async function doRegisterDriver(){
+  const body={
+    full_name:   document.getElementById('d_name').value.trim(),
+    dob:         document.getElementById('d_dob').value,
+    gender:      document.getElementById('d_gender').value,
+    blood_group: document.getElementById('d_blood').value,
+    mobile:      document.getElementById('d_mobile').value.trim(),
+    aadhar_no:   document.getElementById('d_aadhar').value.replace(/\s/g,''),
+    address:     document.getElementById('d_address').value.trim(),
+    employee_id: document.getElementById('d_empid').value.trim(),
+    designation: document.getElementById('d_desig').value,
+    joining_date:document.getElementById('d_join').value,
+    years_experience: parseInt(document.getElementById('d_exp').value)||0,
+    license_no:  document.getElementById('d_lic').value.trim(),
+    license_type:document.getElementById('d_lictype').value,
+    license_valid_until: document.getElementById('d_licval').value,
+    bus_number:  document.getElementById('d_bus').value.trim(),
+    route_id:    document.getElementById('d_route').value,
+    emergency_contact: document.getElementById('d_emerg').value.trim(),
+    password:         document.getElementById('d_pwd').value,
+    confirm_password: document.getElementById('d_cpwd').value,
+  };
+  await submitRegistration('/api/auth/register/driver', body);
+}
+
+// ── REGISTER ADMIN ───────────────────────────────────────────────────
+async function doRegisterAdmin(){
+  const body={
+    full_name:   document.getElementById('a_name').value.trim(),
+    employee_id: document.getElementById('a_empid').value.trim(),
+    email:       document.getElementById('a_email').value.trim(),
+    mobile:      document.getElementById('a_mobile').value.trim(),
+    designation: document.getElementById('a_desig').value.trim(),
+    department:  document.getElementById('a_dept').value.trim(),
+    access_level:document.getElementById('a_access').value,
+    auth_code:   document.getElementById('a_code').value,
+    password:         document.getElementById('a_pwd').value,
+    confirm_password: document.getElementById('a_cpwd').value,
+  };
+  await submitRegistration('/api/auth/register/admin', body);
+}
+
+// ── Generic Submit ───────────────────────────────────────────────────
+async function submitRegistration(endpoint, body){
+  clearAlert();
+  try{
+    const res = await fetch(`${API}${endpoint}`,{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(body)
+    });
+    const data = await res.json();
+    if(!res.ok) throw new Error(data.detail || 'Registration failed');
+    showAlert(data.message || 'Registered successfully!', 'success');
+    setTimeout(()=>setMode('login', document.querySelector('.mode-btn')), 2000);
+  } catch(e){
+    showAlert(e.message);
+  }
+}
+
+// ── Enter key login ──────────────────────────────────────────────────
+document.addEventListener('keydown', e=>{
+  if(e.key==='Enter' && currentMode==='login') doLogin();
+});
+
+// ── Auto-redirect if already logged in ──────────────────────────────
+if(localStorage.getItem('token')){
+  const role = localStorage.getItem('role');
+  const pages={student:'dashboard.html',driver:'driver.html',admin:'admin.html'};
+  if(pages[role]) window.location.href = pages[role];
+}
+</script>
+</body>
+</html>
