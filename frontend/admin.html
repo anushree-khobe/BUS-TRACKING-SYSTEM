@@ -258,10 +258,7 @@ html,body{height:100%;font-family:'DM Sans',sans-serif;background:var(--dark);co
 
         <!-- Route Status -->
         <div class="card">
-          <div class="card-header">
-            <span class="card-title">🚌 Route Status</span>
-            <button onclick="displayRouteSchedules()" style="padding:4px 12px;background:rgba(26,171,85,.15);border:1px solid rgba(26,171,85,.3);color:var(--g4);border-radius:6px;font-size:11px;cursor:pointer;font-weight:600;transition:var(--transition);\">View All</button>
-          </div>
+          <div class="card-header"><span class="card-title">🚌 Route Status</span></div>
           <div id="routeStatusList">
             <div style="color:var(--muted);font-size:13px;">Loading…</div>
           </div>
@@ -485,7 +482,7 @@ function toast(msg,type='success'){
   setTimeout(()=>t.classList.remove('show'),4000);
 }
 
-function logout(){ window.logout(); } // Call global logout from app.js
+function logout(){ localStorage.clear(); window.location.href="index.html"; }
 
 // ── Nav ───────────────────────────────────────────────────────────────
 function showPage(id,el){
@@ -588,28 +585,13 @@ async function loadOverview(){
     else if(pct<75) bar.className='progress-fill amber';
     else bar.className='progress-fill';
 
-    // Route status with real-time schedule info
-    document.getElementById('routeStatusList').innerHTML=['A','B','C','D'].map((r,i)=>{
-      const ROUTE_STOPS_ADMIN = {
-        A:[{name:'Bardi Chowk',time:'7:10',x:15,y:75},{name:'Manewada',time:'7:22',x:28,y:62},{name:'Chatrapati Nagar',time:'7:35',x:42,y:50},{name:'Dharampeth',time:'7:45',x:55,y:40},{name:'Medical Square',time:'7:52',x:68,y:30},{name:'SVPCET Gate',time:'8:10',x:82,y:18}],
-        B:[{name:'Manewada',time:'7:00',x:20,y:70},{name:'Pratap Nagar',time:'7:10',x:33,y:58},{name:'Wardha Road',time:'7:20',x:46,y:46},{name:'Sadar',time:'7:32',x:62,y:35},{name:'SVPCET Gate',time:'8:00',x:82,y:18}],
-        C:[{name:'Chatrapati Nagar',time:'7:15',x:22,y:68},{name:'Laxmi Nagar',time:'7:25',x:37,y:55},{name:'Trimurti Nagar',time:'7:45',x:55,y:38},{name:'SVPCET Gate',time:'8:10',x:82,y:18}],
-        D:[{name:'Dharampeth',time:'7:20',x:25,y:65},{name:'Bajaj Nagar',time:'7:30',x:42,y:52},{name:'Ambazari',time:'7:38',x:58,y:40},{name:'SVPCET Gate',time:'8:00',x:82,y:18}],
-      };
-      const stops = ROUTE_STOPS_ADMIN[r] || ROUTE_STOPS_ADMIN['A'];
-      const currentStopIdx = Math.floor(Math.random() * stops.length); // Simulated current stop
-      const nextStop = stops[Math.min(currentStopIdx + 1, stops.length - 1)];
-      const nextStopDist = Math.round((1 - currentStopIdx / stops.length) * 22);
-      return `
-        <div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);font-size:13px;">
-          <div style="width:8px;height:8px;border-radius:50%;background:var(--g4);box-shadow:0 0 6px var(--g4);"></div>
-          <div style="flex:1;">
-            <div style="font-weight:600;">Route ${r} — Bus ${101+i}</div>
-            <div style="font-size:11px;color:var(--muted);">→ ${nextStop?.name||'—'} (~${nextStopDist}km)</div>
-          </div>
-          <span class="pill approved">On Time</span>
-        </div>`;
-    }).join('');
+    // Route status
+    document.getElementById('routeStatusList').innerHTML=['A','B','C','D'].map((r,i)=>`
+      <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px;">
+        <div style="width:8px;height:8px;border-radius:50%;background:var(--g4);box-shadow:0 0 6px var(--g4);"></div>
+        <span style="flex:1;">Route ${r} — Bus ${101+i}</span>
+        <span class="pill approved">On Time</span>
+      </div>`).join('');
   }catch(e){ console.error(e); }
   renderOverviewMap();
 }
@@ -651,30 +633,6 @@ async function loadFuelQuick(){
       </div>
       <div style="margin-top:12px;padding:10px;background:rgba(26,171,85,.06);border:1px solid rgba(26,171,85,.2);border-radius:8px;font-size:12px;color:var(--muted);">${data.tip||''}</div>`;
   }catch(e){}
-}
-
-// ── Display Detailed Route Schedules ────────────────────────────────────
-function displayRouteSchedules(){
-  const ROUTE_STOPS_DETAIL = {
-    A:[{name:'Bardi Chowk',time:'7:10',x:15,y:75},{name:'Manewada',time:'7:22',x:28,y:62},{name:'Chatrapati Nagar',time:'7:35',x:42,y:50},{name:'Dharampeth',time:'7:45',x:55,y:40},{name:'Medical Square',time:'7:52',x:68,y:30},{name:'SVPCET Gate',time:'8:10',x:82,y:18}],
-    B:[{name:'Manewada',time:'7:00',x:20,y:70},{name:'Pratap Nagar',time:'7:10',x:33,y:58},{name:'Wardha Road',time:'7:20',x:46,y:46},{name:'Sadar',time:'7:32',x:62,y:35},{name:'SVPCET Gate',time:'8:00',x:82,y:18}],
-    C:[{name:'Chatrapati Nagar',time:'7:15',x:22,y:68},{name:'Laxmi Nagar',time:'7:25',x:37,y:55},{name:'Trimurti Nagar',time:'7:45',x:55,y:38},{name:'SVPCET Gate',time:'8:10',x:82,y:18}],
-    D:[{name:'Dharampeth',time:'7:20',x:25,y:65},{name:'Bajaj Nagar',time:'7:30',x:42,y:52},{name:'Ambazari',time:'7:38',x:58,y:40},{name:'SVPCET Gate',time:'8:00',x:82,y:18}],
-  };
-  
-  const scheduleHtml = Object.entries(ROUTE_STOPS_DETAIL).map(([routeId, stops]) => {
-    const currentStopIdx = Math.floor(Math.random() * stops.length);
-    const stopsHtml = stops.map((s, i) => {
-      let status = '';
-      if(i < currentStopIdx) status = 'done';
-      else if(i === currentStopIdx) status = 'current';
-      
-      const stopProg = s.x / 100;
-      const distance = Math.abs(stopProg - 0.35) * 22;
-      const timeToArrive = i >= currentStopIdx ? Math.round(distance / 30) : 0;
-      
-      return `
-        <div style="display:flex;align-items:center;gap:10px;padding:10px;border-radius:8px;background:rgba(26,171,85,.04);margin-bottom:8px;font-size:13px;border-left:3px solid ${status === 'current' ? 'var(--g4)' : status === 'done' ? 'var(--g2)' : 'var(--border)'};\">\n          <div style=\"width:20px;text-align:center;font-weight:600;color:${status === 'done' ? 'var(--g2)' : status === 'current' ? 'var(--g4)' : 'var(--muted)'}\">${i < currentStopIdx ? '✓' : i === currentStopIdx ? '●' : i + 1}</div>\n          <div style=\"flex:1;\">\n            <div style=\"font-weight:600;\">${s.name}</div>\n            <div style=\"font-size:11px;color:var(--muted);\">${s.time} AM</div>\n          </div>\n          ${i > currentStopIdx ? `<div style=\"font-size:11px;color:var(--amber);font-weight:600;\">~${timeToArrive}m</div>` : ''}\n          ${i === currentStopIdx ? `<div style=\"font-size:11px;color:var(--g4);font-weight:600;\">Now</div>` : ''}\n        </div>`;\n    }).join('');\n    \n    return `\n      <div style=\"margin-bottom:20px;padding:16px;background:var(--card2);border:1px solid var(--border);border-radius:10px;\">\n        <div style=\"font-family:'Syne',sans-serif;font-size:15px;font-weight:700;margin-bottom:12px;display:flex;align-items:center;gap:8px;\">\n          <span style=\"background:rgba(26,171,85,.2);padding:4px 10px;border-radius:100px;font-size:12px;\">Route ${routeId}</span>\n          Bus ${101 + Object.keys(ROUTE_STOPS_DETAIL).indexOf(routeId)}\n        </div>\n        ${stopsHtml}\n      </div>`;\n  }).join('');\n  \n  const modal = document.createElement('div');\n  modal.style.cssText = `\n    position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.9);\n    display:flex;align-items:center;justify-content:center;z-index:1000;padding:20px;\n  `;\n  modal.innerHTML = `\n    <div style=\"background:var(--card);border:1px solid var(--border);border-radius:14px;padding:24px;max-width:700px;max-height:90vh;overflow-y:auto;width:100%;\">\n      <div style=\"display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;\">\n        <h2 style=\"font-family:'Syne',sans-serif;font-size:18px;font-weight:700;\">📋 All Route Schedules — Real-time</h2>\n        <button onclick=\"this.closest('div').parentElement.remove()\" style=\"border:none;background:none;color:var(--muted);font-size:20px;cursor:pointer;\">✕</button>\n      </div>\n      ${scheduleHtml}\n    </div>\n  `;\n  document.body.appendChild(modal);
 }
 
 // ══════════════════════════════════════════════════════════════════════
@@ -954,7 +912,5 @@ setInterval(()=>{ loadOverview(); loadPending(); }, 15000);
 setInterval(()=>{ if(document.getElementById('page-sos').classList.contains('active')) loadSOS(); }, 10000);
 setInterval(()=>{ if(document.getElementById('page-map').classList.contains('active')){ loadAllBuses(); renderFullMap(); } }, 5000);
 </script>
-<script src="map-tracker.js"></script>
-<script src="app.js"></script>
 </body>
 </html>

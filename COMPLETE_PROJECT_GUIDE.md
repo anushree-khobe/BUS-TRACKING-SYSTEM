@@ -1,1258 +1,735 @@
-# 🚌 SVPCET BUS TRACKING SYSTEM - COMPLETE PROJECT GUIDE
+# SVPCET BusTrack — Complete Project Guide
 
-**Project:** Bus Tracking System for St. Vincent Pallotti College of Engineering & Technology, Nagpur  
+**Project:** Real-Time Bus Tracking System  
+**College:** St. Vincent Pallotti College of Engineering & Technology, Nagpur  
 **Version:** 1.0  
-**Date:** April 4, 2026  
-**Status:** ✅ PRODUCTION READY
+**Last Updated:** April 4, 2026  
+**Status:** Production Ready
 
 ---
 
-## 📋 TABLE OF CONTENTS
+## Table of Contents
 
-1. [Project Overview](#project-overview)
-2. [System Architecture](#system-architecture)
-3. [Complete Bug Fixes & Solutions](#complete-bug-fixes--solutions)
-4. [Files Created & Purpose](#files-created--purpose)
-5. [Files Modified & Changes](#files-modified--changes)
-6. [Setup & Installation](#setup--installation)
-7. [Running the Project](#running-the-project)
-8. [Testing Instructions](#testing-instructions)
-9. [API Endpoints](#api-endpoints)
-10. [Deployment Process](#deployment-process)
-11. [Troubleshooting](#troubleshooting)
-
----
-
-## 🎯 PROJECT OVERVIEW
-
-The SVPCET Bus Tracking System is a real-time GPS tracking application for buses with:
-- **Frontend:** HTML5, Vanilla JavaScript, Leaflet.js for interactive maps
-- **Backend:** FastAPI with async/await, MongoDB Atlas
-- **Features:** 
-  - Real-time live map with bus tracking
-  - Role-based access (Student/Driver/Admin)
-  - GPS broadcasting from drivers
-  - Live location updates
-  - SOS alert system
-  - Student approval workflow
-  - Attendance tracking
+1. [Project Overview](#1-project-overview)
+2. [System Architecture](#2-system-architecture)
+3. [Requirements](#3-requirements)
+4. [Installation & Setup](#4-installation--setup)
+5. [Running the Project](#5-running-the-project)
+6. [Features & User Flows](#6-features--user-flows)
+7. [API Reference](#7-api-reference)
+8. [Bug Fixes Log](#8-bug-fixes-log)
+9. [Testing](#9-testing)
+10. [Deployment](#10-deployment)
+11. [Troubleshooting](#11-troubleshooting)
 
 ---
 
-## 🏗️ SYSTEM ARCHITECTURE
+## 1. Project Overview
 
-```
-┌─────────────────────────────────────────────────┐
-│         FRONTEND (Port 5000)                    │
-├─────────────────────────────────────────────────┤
-│  - index.html (Login Page)                      │
-│  - dashboard.htm (Student Dashboard)            │
-│  - admin.html (Admin Dashboard)                 │
-│  - driver.html (Driver Dashboard)               │
-│  - app.js (Core Logic - 1200+ lines)            │
-│  - map-tracker.js (Leaflet Map Integration)     │
-│  - style files & assets                         │
-└─────────────────────────────────────────────────┘
-         ↓ API Calls (http://localhost:8000)
-┌─────────────────────────────────────────────────┐
-│         BACKEND (Port 8000)                     │
-├─────────────────────────────────────────────────┤
-│  - main.py (FastAPI Server)                    │
-│  - 35 API Endpoints                             │
-│  - JWT Authentication                           │
-│  - MongoDB async driver                         │
-│  - mapmyindia_integration.py (GPS services)    │
-└─────────────────────────────────────────────────┘
-         ↓ Database Connection
-┌─────────────────────────────────────────────────┐
-│      MONGODB ATLAS (Cloud Database)             │
-├─────────────────────────────────────────────────┤
-│  Collections:                                   │
-│  - users (Student/Driver/Admin profiles)       │
-│  - buses (Bus information)                     │
-│  - routes (Bus routes)                         │
-│  - stops (Route stops)                         │
-│  - live_locations (Real-time GPS)              │
-│  - sos_alerts (Emergency alerts)               │
-│  - attendance (Attendance records)             │
-└─────────────────────────────────────────────────┘
-```
+SVPCET BusTrack is a browser-based college bus tracking system. It serves three types of users — students who track their bus, drivers who broadcast their location and mark attendance, and administrators who oversee everything. No mobile app installation is required; the entire system runs in any modern browser.
+
+The system uses FastAPI to serve both the backend API and the frontend HTML pages from a single port (8000), eliminating cross-origin issues in development and simplifying deployment.
+
+### Key Numbers
+
+| Metric | Value |
+|---|---|
+| Backend lines of code | 1,147 |
+| Frontend lines of code | 1,300+ |
+| API endpoints | 35 |
+| Database collections | 7 |
+| Supported roles | 3 (Student, Driver, Admin) |
+| Bus routes (Nagpur) | 4 |
+| GPS update interval | 5 seconds |
 
 ---
 
-## 🐛 COMPLETE BUG FIXES & SOLUTIONS
+## 2. System Architecture
 
-### **BUG #1: Missing API Endpoint**
-**Symptom:** Frontend showing 404 error when loading admin locations  
-**Root Cause:** Backend missing `/api/admin/locations` endpoint  
-**Error Details:** 
 ```
-GET http://localhost:8000/api/admin/locations → 404 Not Found
-```
-**Solution:**
-- Added new endpoint in `backend/main.py`
-- Returns live bus locations from database
-- Properly formatted JSON response with location data
-
-**Files Modified:** `backend/main.py`
-
----
-
-### **BUG #2: Continuous Redirect Loop on Login Page**
-**Symptom:** Opening index.html redirects continuously (index → admin → dashboard → driver → index...)  
-**Root Cause:** 
-1. Browser cached old `app.js` version that had redirect logic in recoverSession()
-2. DOMContentLoaded event triggered on every page reload
-3. Auto-redirect on index.html page causing infinite loop
-
-**Error Chain:**
-```
-1. User opens index.html
-2. recoverSession() called (had redirect logic)
-3. routeAfterLogin() redirects to dashboard
-4. Page reloads, triggers DOMContentLoaded again
-5. Loop continues...
+Browser (http://localhost:8000)
+         │
+         ▼
+┌─────────────────────────────────┐
+│   FastAPI (Port 8000)           │
+│                                 │
+│   /             → index.html   │
+│   /{page}.html  → page file    │
+│   /api/*        → API routes   │
+│   /static/*     → JS/CSS/img   │
+└──────────────┬──────────────────┘
+               │ async motor driver
+               ▼
+┌─────────────────────────────────┐
+│   MongoDB Atlas (Cloud)         │
+│                                 │
+│   Collections:                  │
+│   • users                       │
+│   • buses                       │
+│   • routes                      │
+│   • stops                       │
+│   • live_locations              │
+│   • sos_alerts                  │
+│   • attendance                  │
+└─────────────────────────────────┘
 ```
 
-**Solutions Applied:**
-1. **Moved recoverSession() call** - Only call on protected pages (admin.html, dashboard.htm, driver.html), NOT on index.html
-2. **Removed auto-redirect from recoverSession()** - Function now only recovers data, never triggers navigation
-3. **Limited redirectToLogin()** - Only redirects from protected pages without session, never from index.html
-4. **Improved routeAfterLogin()** - Uses `window.location.replace()` instead of `href` to prevent back-button issues
+### Frontend Page Map
 
-**Code Changes:**
-```javascript
-// BEFORE (BROKEN):
-function recoverSession() {
-    if (session) {
-        routeAfterLogin(); // ❌ CAUSES REDIRECT LOOP
-    }
-}
+| Page | File | Who Sees It |
+|---|---|---|
+| Login / Register | `index.html` | Everyone (unauthenticated) |
+| Student Dashboard | `dashboard.html` | Students |
+| Driver Dashboard | `driver.html` | Drivers |
+| Admin Control Panel | `admin.html` | Admins |
+| Shared JS utilities | `app.js` | All pages |
 
-// AFTER (FIXED):
-function recoverSession() {
-    if (session) {
-        // Just restore data, NO redirect
-        STATE.token = token;
-        STATE.user = user;
-        // ✅ NO NAVIGATION
-    }
-}
+### Authentication Flow
+
 ```
-
-**Files Modified:** `frontend/app.js`
-
----
-
-### **BUG #3: Auto-Redirect to Driver Page on Index.html Load**
-**Symptom:** Opening index.html automatically opens driver.html  
-**Root Cause:** Old localStorage keys mismatched with new ones
-- Old code checked: `localStorage.getItem('token')` and `localStorage.getItem('role')`
-- App.js stored as: `bustrack_access_token` and `bustrack_role`
-- localStorage had old keys from previous sessions, causing mismatch
-
-**Solution:**
-```javascript
-// BEFORE (index.html auto-redirect):
-if(localStorage.getItem('token')){
-  const role = localStorage.getItem('role'); // ❌ WRONG KEYS
-  window.location.href = pages[role];
-}
-
-// AFTER (FIXED):
-const token = localStorage.getItem('bustrack_access_token'); // ✅ CORRECT KEY
-const role = localStorage.getItem('bustrack_role'); // ✅ CORRECT KEY
-if (token && role) {
-    window.location.href = pages[role];
-}
-// Also cleans up old keys to prevent future issues
-localStorage.removeItem('token');
-localStorage.removeItem('role');
-```
-
-**Files Modified:** `frontend/index.html`
-
----
-
-### **BUG #4: Session Expired Error on Map Click**
-**Symptom:** Clicking "Live Map" shows "Session expired. Please login again."  
-**Root Cause:** 
-1. Session not recovered when dashboard page loads
-2. API call gets 401 (Unauthorized) because STATE.token is null
-3. fetchAPI() logs out user on 401
-4. Redirects to index.html
-
-**Error Chain:**
-```
-1. User completes login → redirects to admin.html
-2. Admin dashboard loads BUT recoverSession() not called
-3. STATE.token remains null
-4. User clicks "Live Map" → renderFullMap() → loadAllBuses()
-5. fetchAPI(GET /api/admin/locations) with no auth header
-6. Server returns 401 Unauthorized
-7. fetchAPI() calls logout()
-8. Redirects to index.html ❌
-```
-
-**Solution:** Multi-layered session recovery & fallback
-```javascript
-// BEFORE: Single check, hard failure
-if (!STATE.isAuthenticated) {
-    logout();
-    return null;
-}
-
-// AFTER: Multi-layer fallback
-1. Check if STATE has token
-2. If not, call recoverSession() to restore from localStorage
-3. If still no token, USE DEMO BUSES (don't fail)
-4. Try API call with recovered token
-5. If API fails, show demo buses
-6. Still display map to user (never redirect to login)
-```
-
-**Files Modified:**
-- `frontend/app.js` - Enhanced `loadAllBuses()`, `renderFullMap()`
-- `frontend/app.js` - Improved `recoverSession()` with better logging
-
----
-
-### **BUG #5: Missing Real Map on Admin Dashboard**
-**Symptom:** Map showed only CSS-based placeholder markers, not real interactive map  
-**Root Cause:** Code had Leaflet.js loading function but wasn't being called  
-
-**Solution:** Implemented complete real map rendering
-```javascript
-// Created full Leaflet.js integration:
-1. Load Leaflet CSS/JS dynamically
-2. Create L.map() instance with OpenStreetMap tiles
-3. Add bus markers with L.marker() and custom icons
-4. Add popups with bus details
-5. Add campus marker for reference
-6. Support zoom, pan, click interactions
-```
-
-**Files Modified:** `frontend/app.js` - Added `renderFullMap()`, `initializeRealMap()`, `initializeStudentMap()`
-
----
-
-### **BUG #6: Logout Not Properly Clearing Session**
-**Symptom:** After logout, could still access dashboards without login  
-**Root Cause:** Logout function in individual pages didn't clear localStorage properly  
-
-**Solution:** Created global logout in app.js, all pages call it
-```javascript
-// BEFORE: Each page had own logout
-// dashboard.htm
-function logout() { 
-    localStorage.clear(); 
-    window.location.href='index.html'; 
-} // ❌ No STATE reset
-
-// AFTER: Global logout
-// app.js
-async function logout() {
-    STATE.token = null;
-    STATE.user = null;
-    STATE.role = null;
-    STATE.isAuthenticated = false;
-    
-    localStorage.removeItem(STORAGE_KEYS.TOKEN);
-    localStorage.removeItem(STORAGE_KEYS.USER);
-    localStorage.removeItem(STORAGE_KEYS.ROLE);
-    
-    // Clear polling intervals
-    Object.values(STATE.pollingIntervals).forEach(clearInterval);
-    
-    showToast("Logged out successfully ✅", "success");
-    setTimeout(() => window.location.href = "index.html", 800);
-}
-
-// All pages call:
-function logout() { window.logout(); }
-```
-
-**Files Modified:**
-- `frontend/app.js` - Enhanced logout function
-- `frontend/dashboard.htm` - Call global logout
-- `frontend/admin.html` - Call global logout
-- `frontend/driver.html` - Call global logout
-
----
-
-## 📁 FILES CREATED & PURPOSE
-
-### **Backend Files**
-None - Only modified existing `/backend/main.py`
-
-### **Frontend Files Created**
-
-#### **CODE FILES (KEEP)**
-
-1. **SESSION_DIAGNOSTIC.js**
-   - Purpose: Debug script for troubleshooting session issues
-   - Usage: Paste in browser console to see session state
-   - Location: `/frontend/SESSION_DIAGNOSTIC.js`
-   - Size: ~50 lines
-   - Features:
-     - Checks localStorage contents
-     - Displays STATE object
-     - Tests session recovery
-     - Tests loadAllBuses function
-
-2. **LOGIN_DEBUG.js**
-   - Purpose: Debug login process
-   - Location: `/frontend/LOGIN_DEBUG.js`
-   - Features: Logs API responses, form data
-
-### **Testing Files (KEEP)**
-
-1. **TEST_SUITE.py**
-   - Purpose: Comprehensive automated test suite for backend
-   - Tests: 25 test cases covering all functionality
-   - Coverage:
-     - 2/2 Health Checks ✅
-     - 3/3 Authentication Tests ✅
-     - 8/8 API Endpoints ✅
-     - 3/3 MapMyIndia Integration ✅
-     - 2/2 Location Tracking ✅
-     - 7/7 Frontend Assets ✅
-   - Result: 25/25 PASS (100%)
-   - Usage: `python TEST_SUITE.py`
-
-2. **VERIFICATION_SCRIPT.py**
-   - Purpose: Project structure & configuration verification
-   - Tests: 53 checks
-   - Coverage:
-     - Directory structure
-     - File existence
-     - Dependencies
-     - Configuration
-     - Code quality
-   - Result: 49/53 PASS (92.5%)
-   - Usage: `python VERIFICATION_SCRIPT.py`
-
----
-
-## 📝 FILES MODIFIED & CHANGES
-
-### **Frontend - app.js (1300+ lines)**
-
-**Major Sections Modified:**
-
-1. **Session Recovery (Lines 113-160)**
-   - Added detailed logging for debugging
-   - Returns boolean for success/failure
-   - Now tries to recover but doesn't force redirect
-
-2. **Redirect Logic (Lines 317-355)**
-   - Uses `location.replace()` instead of `href`
-   - Calls dashboard load functions immediately
-   - Better error handling
-
-3. **Admin Dashboard Load (Lines 781-815)**
-   - Added authentication check with recovery
-   - Proper async/await handling
-
-4. **Student Dashboard Load (Lines 425-460)**
-   - Added authentication check
-   - Added map initialization with delay
-
-5. **Map Functions (Lines 902-1100)**
-   - `loadAllBuses()` - With session validation and demo fallback
-   - `generateDemoBuses()` - Creates sample buses for fallback
-   - `renderFullMap()` - Real Leaflet.js implementation
-   - `initializeRealMap()` - Leaflet map setup
-   - `displayStudentMap()` - Student-specific map
-   - `initializeStudentMap()` - Student map loader
-
-6. **Logout Function (Lines 291-313)**
-   - Enhanced with proper STATE reset
-   - Clears all polling intervals
-   - Shows success message
-   - Redirects after timeout
-
-**Total Changes:** ~400 lines of code modifications and additions
-
-### **Frontend - index.html**
-
-**Auto-Redirect Fix (Lines 597-611):**
-```javascript
-// Added:
-- Clean up old localStorage keys
-- Use correct new keys
-- Prevent false positives from old sessions
-```
-
-### **Frontend - dashboard.htm**
-
-**Logout Button Update (Lines 537-540):**
-```javascript
-// Changed from: localStorage.clear(); window.location.href='index.html';
-// To: window.logout(); // Calls global function
-```
-
-### **Frontend - admin.html**
-
-**Logout Button Update (Line 485):**
-```javascript
-// Changed from: localStorage.clear(); window.location.href='index.html';
-// To: window.logout(); // Calls global function
-```
-
-### **Frontend - driver.html**
-
-**Logout Button Update (Line 558):**
-```javascript
-// Changed from: localStorage.clear(); window.location.href='index.html';
-// To: window.logout(); // Calls global function
-```
-
-### **Backend - main.py**
-
-**Added Endpoint (New):**
-```python
-@app.get("/api/admin/locations")
-async def get_live_locations(Authorization: str = Header(None)):
-    """
-    Get all live bus locations
-    Returns: List of buses with coordinates, speed, status
-    """
-    # Validates JWT token
-    # Queries live_locations collection
-    # Returns formatted JSON response
+User submits login form
+        │
+        ▼
+POST /api/auth/login
+        │
+        ▼
+Server validates credentials → returns JWT token
+        │
+        ▼
+Browser stores: token, role, name, user_id in localStorage
+        │
+        ▼
+Redirect: student→dashboard.html, driver→driver.html, admin→admin.html
 ```
 
 ---
 
-## 🚀 SETUP & INSTALLATION
+## 3. Requirements
 
-### **Prerequisites**
-- Python 3.9+
-- Node.js 14+ (for testing, optional)
-- MongoDB Atlas account
-- Git
+### System Requirements
 
-### **Step 1: Clone Repository**
+| Requirement | Minimum | Recommended |
+|---|---|---|
+| Python | 3.10 | 3.11+ |
+| RAM | 512 MB | 1 GB+ |
+| Disk space | 200 MB | 500 MB |
+| Browser | Chrome 90+, Firefox 88+, Edge 90+ | Latest Chrome |
+| Internet | Required (MongoDB Atlas + CDN fonts/maps) | Stable broadband |
+| OS | Windows 10, macOS 12, Ubuntu 20.04 | Any modern OS |
+
+### Python Dependencies
+
+Create `backend/requirements.txt` with exactly these versions. Version pinning is critical — especially for bcrypt.
+
+```txt
+fastapi==0.111.0
+uvicorn[standard]==0.29.0
+python-multipart==0.0.9
+motor==3.4.0
+pymongo==4.7.3
+asyncpg==0.29.0
+sqlalchemy==2.0.30
+alembic==1.13.1
+python-jose[cryptography]==3.3.0
+passlib[bcrypt]==1.7.4
+bcrypt==4.0.1
+python-dotenv==1.0.1
+pydantic[email]==2.7.1
+email-validator==2.1.1
+httpx==0.27.0
+python-dateutil==2.9.0
+haversine==2.8.1
+aiofiles==23.2.1
+```
+
+The `aiofiles` package is required for FastAPI's `StaticFiles` to serve the frontend. Without it the server will throw an import error on startup.
+
+The bcrypt version must be exactly `4.0.1`. Newer versions break passlib's internal interface on Windows and cause a `500 Internal Server Error` on every login attempt.
+
+### External Services
+
+| Service | Required | Free Tier | Purpose |
+|---|---|---|---|
+| MongoDB Atlas | Yes | 512 MB | Primary database |
+| MapMyIndia API | Optional | Yes | Indian map tiles |
+| Leaflet.js (CDN) | Yes | Free | Interactive maps (fallback) |
+| Google Fonts (CDN) | Optional | Free | Syne + DM Sans fonts |
+
+---
+
+## 4. Installation & Setup
+
+### Step 1 — Get the code
+
 ```bash
-cd c:\Users\HP\OneDrive\Desktop\bts
-git clone https://github.com/your-repo/BUS-TRACKING-SYSTEM.git
-cd BUS-TRACKING-SYSTEM
+git clone https://github.com/your-username/svpcet-bustrack.git
+cd svpcet-bustrack
 ```
 
-### **Step 2: Backend Setup**
+Or unzip the downloaded archive to a folder on your desktop.
+
+### Step 2 — Create the Python virtual environment
+
 ```bash
 cd backend
 
-# Create virtual environment
+# Create environment
 python -m venv venv
-venv\Scripts\activate  # Windows
 
-# Install dependencies
-pip install -r requirements.txt
-
-# Create .env file with:
-MONGO_URL=your_mongodb_connection_string
-JWT_SECRET_KEY=your_secret_key
-MAPMYINDIA_API_KEY=your_api_key
-```
-
-### **Step 3: Frontend Setup**
-```bash
-cd frontend
-# No npm dependencies needed - all via CDN
-```
-
-### **Step 4: Database Setup**
-- MongoDB collections automatically created on first run
-- Demo data seeded on startup
-
----
-
-## 🏃 RUNNING THE PROJECT
-
-### **Method 1: Run Both Servers (Development)**
-
-**Terminal 1 - Backend:**
-```bash
-cd backend
-python -m venv venv
+# Activate — Windows PowerShell
 venv\Scripts\activate
+
+# Activate — Mac or Linux
+source venv/bin/activate
+
+# You should now see (venv) before your terminal prompt
+```
+
+### Step 3 — Install dependencies
+
+```bash
 pip install -r requirements.txt
+```
+
+If you see a bcrypt error during install, run:
+
+```bash
+pip uninstall bcrypt -y
+pip install bcrypt==4.0.1
+pip install passlib[bcrypt]==1.7.4 --force-reinstall
+```
+
+### Step 4 — Set up MongoDB Atlas
+
+1. Go to [cloud.mongodb.com](https://cloud.mongodb.com) and sign up free
+2. Click **Build a Database** → choose **Free (M0)** → Region: **Mumbai (ap-south-1)**
+3. Set a database username and password (example: user `svpcet`, password `bustrack2025`)
+4. Under **Network Access**, click **Add IP Address** → **Allow Access from Anywhere** (`0.0.0.0/0`) for development
+5. Click **Connect** → **Drivers** → copy the connection string
+
+Your connection string will look like:
+```
+mongodb+srv://svpcet:bustrack2025@cluster0.abc123.mongodb.net/
+```
+
+### Step 5 — Create the `.env` file
+
+Create a file called `.env` inside the `backend/` folder:
+
+```env
+# Database
+MONGO_URL=mongodb+srv://svpcet:bustrack2025@cluster0.abc123.mongodb.net/svpcet_bustrack
+
+# Authentication
+JWT_SECRET_KEY=svpcet-bustrack-nagpur-super-secret-change-this-2025
+ADMIN_AUTH_CODE=SVPCET-ADM-2025
+
+# Maps (optional — Leaflet/OSM works without this)
+MAPMYINDIA_API_KEY=your_key_here
+```
+
+Replace the `MONGO_URL` value with your actual connection string from step 4.
+
+Never commit `.env` to GitHub. Add it to `.gitignore`:
+```
+backend/.env
+backend/venv/
+__pycache__/
+*.pyc
+```
+
+### Step 6 — Verify the frontend is in the right place
+
+Your folder structure must look like this:
+
+```
+BUS-TRACKING-SYSTEM/           ← root folder
+├── backend/
+│   ├── main.py
+│   ├── requirements.txt
+│   ├── .env
+│   └── venv/
+└── frontend/
+    ├── index.html
+    ├── dashboard.html
+    ├── driver.html
+    ├── admin.html
+    └── app.js
+```
+
+The `frontend/` folder must be one level up from `backend/`. The server code resolves `os.path.join(os.path.dirname(__file__), "..", "frontend")` to find it.
+
+If you still have `dashboard.htm` in the frontend folder, delete it. Only `dashboard.html` should exist.
+
+---
+
+## 5. Running the Project
+
+### Start the server
+
+```bash
+# Make sure you are in the backend folder with venv active
+cd backend
+venv\Scripts\activate        # Windows
 uvicorn main:app --reload --port 8000
 ```
 
-**Terminal 2 - Frontend:**
-```bash
-cd frontend
-# Serve using Python's built-in server or any HTTP server
-python -m http.server 5000
+### Expected startup output
+
+```
+[SEED] 4 demo students inserted
+[SEED] 3 demo drivers inserted
+[SEED] 1 demo admin inserted
+[SEED] Mock bus locations inserted
+[DB] MongoDB connected ✅
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+INFO:     Application startup complete.
 ```
 
-### **Method 2: Using Batch File (Windows)**
-```bash
-RUN_PROJECT.bat
-```
-This starts both frontend and backend servers.
+### Open the app
 
-### **Method 3: Docker (Optional)**
-```bash
-docker-compose up
-```
+| URL | What You See |
+|---|---|
+| http://localhost:8000 | Login page |
+| http://localhost:8000/admin.html | Admin dashboard (requires login) |
+| http://localhost:8000/api/docs | Interactive API documentation |
+| http://localhost:8000/api/schedules | All Nagpur routes (JSON) |
 
-### **Access URLs**
-- Frontend: `http://localhost:5000/index.html`
-- Backend API: `http://localhost:8000/api`
-- API Docs: `http://localhost:8000/docs`
+### Demo credentials
+
+| Role | Identifier | Password |
+|---|---|---|
+| Student | `21BCE0001` | `student123` |
+| Driver | `DRV-101` | `driver123` |
+| Admin | `admin@svpcet.ac.in` | `admin123` |
 
 ---
 
-## 🧪 TESTING INSTRUCTIONS
+## 6. Features & User Flows
 
-### **1. Run Automated Test Suite**
-```bash
-cd BUS-TRACKING-SYSTEM
-python TEST_SUITE.py
-```
-Expected: 25/25 tests pass ✅
+### Student Flow
 
-### **2. Run Verification Script**
-```bash
-python VERIFICATION_SCRIPT.py
-```
-Expected: 49/53 checks pass ✅
+1. Register with full details: name, PRN, roll number, branch, year, parent details, bus pass number, UID card number, boarding stop
+2. Wait for admin approval (status shows "Pending")
+3. Once approved, login and see:
+   - Live bus location on interactive map updating every 5 seconds
+   - ETA to college and current next stop
+   - Driver name, phone, bus number
+   - Attendance history (last 5 days)
+   - Full route schedule with all stops and times
+   - SOS button for personal emergencies
 
-### **3. Manual Testing Flow**
+### Driver Flow
 
-#### **Test Login & Navigation**
-```
-1. Open http://localhost:5000/index.html
-2. Select "Admin" role
-3. Enter: admin@svpcet.ac.in / admin123
-4. Click LOGIN
-   ✅ Should redirect to admin.html
-   ✅ Dashboard should load with stats
-5. Click "Live Map" in sidebar
-   ✅ Should show interactive map with buses
-   ✅ Should NOT show "session expired"
-6. Click "Sign Out"
-   ✅ Should show success message
-   ✅ Should redirect to index.html
-```
+1. Register with: employee ID, designation, licence number, licence type, expiry date, bus number, route, blood group, Aadhar number, emergency contact
+2. Login to see the driver dashboard
+3. Click **Start GPS Broadcast** — device sends GPS coordinates to server every 5 seconds
+4. Scan or type student UID to mark attendance — parent is notified automatically
+5. Hit SOS button with emergency type and description if needed
+6. View full route details, stop timings, and today's student list
 
-#### **Test Student Login**
-```
-1. Open http://localhost:5000/index.html
-2. Select "Student" role
-3. Enter: 21BCE0001 / student123
-4. Click LOGIN
-   ✅ Should redirect to dashboard.htm
-   ✅ Student dashboard should load
-```
+### Admin Flow
 
-#### **Test Driver Login**
-```
-1. Select "Driver" role
-2. Enter: driver@example.com / password123
-3. Click LOGIN
-   ✅ Should redirect to driver.html
-   ✅ GPS should start broadcasting
-```
+1. Login with email and password (requires auth code during registration: `SVPCET-ADM-2025`)
+2. Overview dashboard shows: total students, attendance rate, active buses, pending approvals, open SOS alerts
+3. Approve pending student registrations with one click
+4. Live map shows all 4 buses with real-time positions
+5. Students section: search, filter by route or status, view full profiles
+6. Drivers section: all driver details, licence validity, bus assignment
+7. SOS section: active alerts with GPS coordinates, resolve button, auto-refresh every 10 seconds
+8. Fuel analytics: daily fuel per bus, weekly cost summary, CO₂ saved vs individual cars
 
-#### **Test Map Features**
+---
+
+## 7. API Reference
+
+Full interactive documentation is at `http://localhost:8000/api/docs` when the server is running.
+
+### Authentication
+
 ```
-1. On any dashboard, locate map
-2. Scroll to zoom in/out
-   ✅ Should zoom smoothly
-3. Drag to pan
-   ✅ Should pan around
-4. Click a bus marker
-   ✅ Popup should show bus details
-5. Hover over marker
-   ✅ Should show tooltip
+POST /api/auth/login
+Body: { "identifier": "...", "password": "...", "role": "student|driver|admin" }
+Returns: { "access_token": "...", "role": "...", "name": "...", "user_id": "..." }
+
+POST /api/auth/register/student
+POST /api/auth/register/driver
+POST /api/auth/register/admin
 ```
 
-#### **Clear Cache Test**
+All protected endpoints require the header:
 ```
-1. Login and verify works
-2. Press Ctrl+Shift+Delete
-3. Select "All time" → "Cached images and files"
-4. Click "Clear data"
-5. Close browser completely
-6. Reopen and test login again
-   ✅ Should work smoothly
+Authorization: Bearer <token>
+```
+
+### Admin Endpoints
+
+```
+GET  /api/admin/stats                     → Overview numbers
+GET  /api/admin/locations                 → All live bus coordinates
+GET  /api/admin/buses                     → Bus list
+GET  /api/admin/students/pending          → Awaiting approval
+POST /api/admin/students/approve          → Approve a student
+GET  /api/admin/drivers                   → All drivers
+GET  /api/admin/alerts/sos               → Active SOS alerts
+POST /api/admin/alerts/sos/{id}/resolve  → Resolve an alert
+```
+
+### Student Endpoints
+
+```
+GET /api/student/profile                 → Student profile
+GET /api/student/buses                   → Available buses
+GET /api/student/route                   → Current route details
+GET /api/student/attendance              → Attendance history
+```
+
+### Driver Endpoints
+
+```
+GET  /api/driver/profile                 → Driver profile
+POST /api/driver/location                → Push GPS update
+POST /api/driver/route/start            → Start route
+POST /api/driver/route/end              → End route
+POST /api/driver/attendance/mark        → Mark student present via UID
+```
+
+### Shared Endpoints
+
+```
+GET  /api/schedules                      → All routes and stops
+POST /api/sos                            → Trigger SOS alert
+GET  /api/fuel/daily                     → Daily fuel stats
+GET  /api/fuel/weekly                    → Weekly fuel summary
 ```
 
 ---
 
-## 📡 API ENDPOINTS
+## 8. Bug Fixes Log
 
-### **Authentication Endpoints**
-| Endpoint | Method | Purpose | Response |
-|----------|--------|---------|----------|
-| `/api/auth/login` | POST | User login | `{access_token, user_id, name, role}` |
-| `/api/auth/register/student` | POST | Register student | `{message, user_id}` |
-| `/api/auth/register/driver` | POST | Register driver | `{message, user_id}` |
-| `/api/auth/register/admin` | POST | Register admin | `{message, user_id}` |
+This section documents every issue encountered during development and how it was resolved.
 
-### **Admin Endpoints**
-| Endpoint | Method | Purpose |
-|----------|--------|---------|
-| `/api/admin/stats` | GET | Dashboard statistics |
-| `/api/admin/locations` | GET | **Live bus locations** |
-| `/api/admin/buses` | GET | All buses |
-| `/api/admin/students/pending` | GET | Pending approvals |
-| `/api/admin/students/approve` | POST | Approve student |
-| `/api/admin/drivers` | GET | All drivers |
-| `/api/admin/alerts/sos` | GET | SOS alerts |
+### Bug 1 — bcrypt version conflict
 
-### **Student Endpoints**
-| Endpoint | Method | Purpose |
-|----------|--------|---------|
-| `/api/student/profile` | GET | Student profile |
-| `/api/student/buses` | GET | Available buses |
-| `/api/student/route` | GET | Current route |
+**Symptom:** Server crashes on startup with `AttributeError` inside passlib when hashing passwords during demo data seeding.
 
-### **Driver Endpoints**
-| Endpoint | Method | Purpose |
-|----------|--------|---------|
-| `/api/driver/profile` | GET | Driver profile |
-| `/api/driver/location` | POST | Update GPS location |
-| `/api/driver/route/start` | POST | Start route |
-| `/api/driver/route/end` | POST | End route |
+**Root cause:** passlib 1.7.4 uses `bcrypt.__about__.__version__` internally. bcrypt versions above 4.0 removed this attribute.
+
+**Fix:** Pin bcrypt to exactly 4.0.1.
+```bash
+pip uninstall bcrypt -y
+pip install bcrypt==4.0.1
+pip install passlib[bcrypt]==1.7.4 --force-reinstall
+```
+
+### Bug 2 — Redirect loop on login page
+
+**Symptom:** Opening `index.html` from the filesystem causes the browser to bounce between `index.html → admin.html → index.html` infinitely.
+
+**Root cause:** `recoverSession()` was calling `routeAfterLogin()` on every page load including on `index.html` itself. Old localStorage keys from previous sessions triggered a redirect even without a valid login.
+
+**Fix:** Session recovery now only restores data into the `STATE` object — it never triggers navigation. Navigation only happens after a deliberate login action. Old keys (`bustrack_access_token`, `bustrack_role`) are cleaned up on every page load.
+
+### Bug 3 — "Session expired" on map click
+
+**Symptom:** Clicking the Live Map tab on the admin dashboard shows "Session expired. Please login again." and redirects to the login page.
+
+**Root cause:** `recoverSession()` was not being called when admin.html loaded. `STATE.token` remained null. The map's first API call got a 401, which triggered an automatic logout.
+
+**Fix:** All three dashboard pages call `recoverSession()` immediately on load before any API calls. If the token is still unavailable, the map falls back to demo bus locations rather than redirecting.
+
+### Bug 4 — Missing `/api/admin/locations` endpoint
+
+**Symptom:** Admin map showed a 404 error in the browser console.
+
+**Root cause:** The frontend called `GET /api/admin/locations` but this route was not defined in `main.py`.
+
+**Fix:** Added the endpoint to `main.py`. It reads from the `live_locations` MongoDB collection and returns all buses with their current coordinates, speed, heading, and status.
+
+### Bug 5 — CORS errors when opening files directly
+
+**Symptom:** `fetch()` calls fail with "CORS policy: No 'Access-Control-Allow-Origin' header" when HTML files are opened via `file:///`.
+
+**Root cause:** Browsers block cross-origin requests from `file://` origins to `http://` servers.
+
+**Fix:** FastAPI now serves all frontend files using `StaticFiles` and route handlers. Access the app only through `http://localhost:8000`, never by double-clicking HTML files.
+
+### Bug 6 — `dashboard.htm` vs `dashboard.html` conflict
+
+**Symptom:** Login redirected to `dashboard.htm` which did not exist, showing a 404.
+
+**Root cause:** Two versions of the dashboard file existed — `.htm` and `.html`. Some redirects pointed to the old `.htm` extension.
+
+**Fix:** The `.htm` file was deleted. All redirects in `index.html`, `app.js`, and `main.py` now consistently reference `dashboard.html`.
+
+### Bug 7 — aiofiles not installed
+
+**Symptom:** Server fails to start with `RuntimeError: The "aiofiles" package is required to use StaticFiles`.
+
+**Root cause:** `aiofiles` is not pulled in by FastAPI itself — it must be listed explicitly.
+
+**Fix:** Added `aiofiles==23.2.1` to `requirements.txt`.
 
 ---
 
-## � DEPLOYMENT PROCESS
+## 9. Testing
 
-### **Step 1: Pre-Deployment Checklist**
+### Manual Test Checklist
 
-Before deploying to production, verify:
+Run through these steps after every code change.
 
-- [ ] All tests passing: `python TEST_SUITE.py` → 25/25 ✅
-- [ ] Verification script passing: `python VERIFICATION_SCRIPT.py` → 49/53 ✅
-- [ ] No console errors in all browsers (Chrome, Firefox, Safari)
-- [ ] Session recovery working (clear cache test)
-- [ ] Maps displaying correctly with real data
-- [ ] Login/Logout working smoothly
-- [ ] All role-based access working
-- [ ] Database connection stable
-- [ ] API endpoints responding correctly
+**Login and routing**
 
-### **Step 2: Production Environment Setup**
+- Open http://localhost:8000
+- Select Student role → enter `21BCE0001` / `student123` → click Sign In → should land on green student dashboard
+- Click Sign Out → should return to login page
+- Select Driver role → enter `DRV-101` / `driver123` → should land on driver dashboard
+- Select Admin role → enter `admin@svpcet.ac.in` / `admin123` → should land on admin dashboard
 
-#### **2.1 Prepare Server**
+**Admin dashboard**
 
-```bash
-# Ubuntu/Debian Linux Server
-sudo apt update
-sudo apt upgrade -y
-sudo apt install python3.10 python3.10-venv python3-pip nginx -y
-sudo apt install mongodb -y  # OR use MongoDB Atlas (Cloud)
+- Click Live Map in the sidebar → map should render with 4 bus markers, no "session expired" error
+- Click Students → table should list students with search and filter working
+- Click SOS → should show active alerts (may be empty)
+- Click Fuel → should show per-bus fuel cards and weekly summary
 
-# Create deployment directory
-sudo mkdir -p /var/www/bus-tracking-system
-sudo chown -R $USER:$USER /var/www/bus-tracking-system
-cd /var/www/bus-tracking-system
-```
+**Driver dashboard**
 
-#### **2.2 Clone Repository**
+- Click Start GPS Broadcast → button should change to "Broadcasting…" and send location every 5 seconds
+- Type `STU001` in the UID field and click Mark → should show "Attendance marked" confirmation
+- Click SOS → dropdown and submit should work
 
-```bash
-git clone https://github.com/your-org/bus-tracking-system.git .
-```
+**Session persistence**
 
-#### **2.3 Create Environment Variables**
+- Login as admin → close the browser tab → reopen http://localhost:8000/admin.html → should load dashboard without redirecting to login (session recovered from localStorage)
+
+**Logout cleanup**
+
+- Login → click Sign Out → press browser back button → should be on login page, not the dashboard
+
+### API Smoke Test (terminal)
+
+With the server running:
 
 ```bash
-# Create .env file in backend directory
-cat > backend/.env << EOF
-# MongoDB
-MONGO_URL=mongodb+srv://<username>:<password>@cluster.mongodb.net/bus_tracking
+# Health check
+curl http://localhost:8000
 
-# JWT
-JWT_SECRET_KEY=your-super-secret-key-change-this-in-production-12345
+# Login
+curl -X POST http://localhost:8000/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"identifier":"admin@svpcet.ac.in","password":"admin123","role":"admin"}'
 
-# MapMyIndia API
-MAPMYINDIA_API_KEY=your-mapmyindia-api-key
-
-# Server
-ENVIRONMENT=production
-DEBUG=false
-LOG_LEVEL=info
-EOF
-
-# Secure the file
-chmod 600 backend/.env
+# Get schedules (no auth needed)
+curl http://localhost:8000/api/schedules
 ```
 
-### **Step 3: Backend Deployment**
+---
 
-#### **3.1 Setup Virtual Environment**
+## 10. Deployment
+
+This section covers deploying to a Linux VPS (Ubuntu 22.04). The same steps apply to Render, Railway, or any cloud provider with minor adjustments.
+
+### Step 1 — Prepare the server
+
+```bash
+sudo apt update && sudo apt upgrade -y
+sudo apt install python3.11 python3.11-venv python3-pip nginx -y
+```
+
+### Step 2 — Upload code
+
+```bash
+# On your server
+mkdir -p /var/www/svpcet-bustrack
+cd /var/www/svpcet-bustrack
+git clone https://github.com/your-username/svpcet-bustrack.git .
+```
+
+### Step 3 — Backend virtual environment
 
 ```bash
 cd backend
-
-# Create Python virtual environment
-python3.10 -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
-
-# Install dependencies
+python3.11 -m venv venv
+source venv/bin/activate
 pip install -r requirements.txt
-pip install gunicorn  # Production WSGI server
+pip install gunicorn
 ```
 
-#### **3.2 Configure Gunicorn**
-
-Create `backend/gunicorn_config.py`:
-
-```python
-bind = "0.0.0.0:8000"
-workers = 4  # Number of worker processes
-worker_class = "uvicorn.workers.UvicornWorker"
-worker_connections = 1000
-max_requests = 1000
-max_requests_jitter = 50
-timeout = 60
-access_log = "/var/log/bus-tracking/gunicorn_access.log"
-error_log = "/var/log/bus-tracking/gunicorn_error.log"
-log_level = "info"
-```
-
-#### **3.3 Create Systemd Service**
+### Step 4 — Production `.env`
 
 ```bash
-# Create service file
-sudo tee /etc/systemd/system/bus-tracking-backend.service > /dev/null << EOF
+cat > /var/www/svpcet-bustrack/backend/.env << 'EOF'
+MONGO_URL=mongodb+srv://svpcet:STRONG_PASSWORD@cluster0.xxxxx.mongodb.net/svpcet_bustrack
+JWT_SECRET_KEY=CHANGE_THIS_TO_A_LONG_RANDOM_STRING_IN_PRODUCTION
+ADMIN_AUTH_CODE=SVPCET-ADM-PROD-2025
+MAPMYINDIA_API_KEY=your_production_key
+EOF
+
+chmod 600 /var/www/svpcet-bustrack/backend/.env
+```
+
+### Step 5 — Systemd service
+
+Create `/etc/systemd/system/svpcet-bustrack.service`:
+
+```ini
 [Unit]
-Description=Bus Tracking System Backend
+Description=SVPCET BusTrack Backend
 After=network.target
 
 [Service]
-Type=notify
 User=www-data
-WorkingDirectory=/var/www/bus-tracking-system/backend
-Environment="PATH=/var/www/bus-tracking-system/backend/venv/bin"
-ExecStart=/var/www/bus-tracking-system/backend/venv/bin/gunicorn \
-    -c gunicorn_config.py \
-    -w 4 \
+WorkingDirectory=/var/www/svpcet-bustrack/backend
+Environment="PATH=/var/www/svpcet-bustrack/backend/venv/bin"
+ExecStart=/var/www/svpcet-bustrack/backend/venv/bin/gunicorn \
     -k uvicorn.workers.UvicornWorker \
+    -w 4 \
+    --bind 127.0.0.1:8000 \
     main:app
 Restart=on-failure
 RestartSec=10
 
 [Install]
 WantedBy=multi-user.target
-EOF
+```
 
-# Enable and start service
+```bash
 sudo systemctl daemon-reload
-sudo systemctl enable bus-tracking-backend
-sudo systemctl start bus-tracking-backend
+sudo systemctl enable svpcet-bustrack
+sudo systemctl start svpcet-bustrack
+sudo systemctl status svpcet-bustrack
 ```
 
-**Verify Backend:**
-```bash
-systemctl status bus-tracking-backend
-curl http://localhost:8000/api/health
-```
+### Step 6 — Nginx reverse proxy
 
-### **Step 4: Frontend Deployment**
-
-#### **4.1 Production Build**
-
-```bash
-cd frontend
-
-# No build step needed for vanilla JavaScript
-# Just verify all files are present and assets correct
-ls -la
-```
-
-#### **4.2 Configure Nginx for Frontend**
-
-Create `/etc/nginx/sites-available/bus-tracking-frontend`:
+Create `/etc/nginx/sites-available/svpcet-bustrack`:
 
 ```nginx
 server {
     listen 80;
-    listen [::]:80;
-    
-    server_name bus-tracking.svpcet.edu.in;
-    
-    # Redirect HTTP to HTTPS
-    return 301 https://$server_name$request_uri;
-}
+    server_name bustrack.svpcet.edu.in;
 
-server {
-    listen 443 ssl http2;
-    listen [::]:443 ssl http2;
-    
-    server_name bus-tracking.svpcet.edu.in;
-    
-    # SSL Certificates (use Let's Encrypt)
-    ssl_certificate /etc/letsencrypt/live/bus-tracking.svpcet.edu.in/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/bus-tracking.svpcet.edu.in/privkey.pem;
-    
-    # SSL Configuration
-    ssl_protocols TLSv1.2 TLSv1.3;
-    ssl_ciphers HIGH:!aNULL:!MD5;
-    ssl_prefer_server_ciphers on;
-    
-    # Frontend static files
-    root /var/www/bus-tracking-system/frontend;
-    index index.html;
-    
-    # Serve static files with caching
-    location ~* \.(js|css|png|jpg|jpeg|gif|ico|svg|woff|woff2|ttf|eot)$ {
-        expires 30d;
-        add_header Cache-Control "public, immutable";
-    }
-    
-    # API proxy to backend
-    location /api/ {
-        proxy_pass http://localhost:8000/api/;
-        proxy_http_version 1.1;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection "upgrade";
+    location / {
+        proxy_pass http://127.0.0.1:8000;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_connect_timeout 60s;
-        proxy_send_timeout 60s;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
         proxy_read_timeout 60s;
     }
-    
-    # Single Page Application routing
-    location / {
-        try_files $uri $uri/ /index.html;
-    }
-    
-    # Logging
-    access_log /var/log/nginx/bus-tracking-access.log;
-    error_log /var/log/nginx/bus-tracking-error.log;
+
+    gzip on;
+    gzip_types text/plain text/css application/json application/javascript;
 }
 ```
 
-#### **4.3 Enable Nginx Site**
-
 ```bash
-# Create symlink to enable site
-sudo ln -s /etc/nginx/sites-available/bus-tracking-frontend \
-           /etc/nginx/sites-enabled/
-
-# Test Nginx configuration
+sudo ln -s /etc/nginx/sites-available/svpcet-bustrack /etc/nginx/sites-enabled/
 sudo nginx -t
-
-# Restart Nginx
 sudo systemctl restart nginx
 ```
 
-### **Step 5: SSL/HTTPS Setup**
-
-#### **5.1 Install Let's Encrypt Certificates**
+### Step 7 — HTTPS with Let's Encrypt
 
 ```bash
-# Install Certbot
 sudo apt install certbot python3-certbot-nginx -y
-
-# Get SSL certificate
-sudo certbot certonly --nginx -d bus-tracking.svpcet.edu.in
-
-# Auto-renewal
-sudo certbot renew --dry-run
+sudo certbot --nginx -d bustrack.svpcet.edu.in
 ```
 
-#### **5.2 Firewall Configuration**
+Certbot edits the Nginx config automatically to enable HTTPS and redirect HTTP.
+
+### Step 8 — MongoDB Atlas production settings
+
+1. In Atlas Network Access, remove `0.0.0.0/0`
+2. Add only your server's public IP address
+3. Enable Atlas backups (free tier: manual snapshots)
+
+### Step 9 — Firewall
 
 ```bash
-# Enable UFW (Uncomplicated FireWall)
+sudo ufw allow 22    # SSH
+sudo ufw allow 80    # HTTP
+sudo ufw allow 443   # HTTPS
 sudo ufw enable
-sudo ufw allow 22/tcp   # SSH
-sudo ufw allow 80/tcp   # HTTP
-sudo ufw allow 443/tcp  # HTTPS
-
-# Check status
 sudo ufw status
 ```
 
-### **Step 6: Database Setup (Production)**
-
-#### **6.1 MongoDB Atlas (Recommended)**
-
-1. Go to [MongoDB Atlas](https://www.mongodb.com/cloud/atlas)
-2. Create free tier cluster
-3. Create database user with strong password
-4. Whitelist IP addresses (0.0.0.0/0 for now, restrict later)
-5. Get connection string
-6. Add to `.env` file
-
-#### **6.2 Local MongoDB (Alternative)**
+### Step 10 — Verify deployment
 
 ```bash
-# Install MongoDB
-sudo apt install -y mongodb-org
-
-# Start MongoDB
-sudo systemctl start mongod
-sudo systemctl enable mongod
-
-# Create database and user
-mongo << 'EOF'
-use bus_tracking
-db.createUser({
-    user: "bus_admin",
-    pwd: "strong_password_here",
-    roles: ["readWrite"]
-})
-EOF
+curl https://bustrack.svpcet.edu.in/api/schedules
 ```
 
-### **Step 7: Monitoring & Logging**
-
-#### **7.1 Setup Log Rotation**
-
-Create `/etc/logrotate.d/bus-tracking`:
-
-```
-/var/log/bus-tracking/*.log {
-    daily
-    rotate 30
-    compress
-    delaycompress
-    notifempty
-    create 0640 www-data www-data
-    sharedscripts
-}
-```
-
-#### **7.2 Monitor Services**
-
-```bash
-#!/bin/bash
-# Create monitoring script: /usr/local/bin/monitor-bus-tracking.sh
-
-# Check backend service
-systemctl is-active --quiet bus-tracking-backend || {
-    echo "Error: Backend service is down!"
-    systemctl restart bus-tracking-backend
-}
-
-# Check frontend (Nginx)
-systemctl is-active --quiet nginx || {
-    echo "Error: Nginx is down!"
-    systemctl restart nginx
-}
-
-# Check MongoDB
-pgrep -x "mongod" > /dev/null || {
-    echo "Error: MongoDB is down!"
-    systemctl restart mongod
-}
-
-echo "All services running successfully"
-```
-
-Add to crontab:
-```bash
-sudo crontab -e
-# Add: */5 * * * * /usr/local/bin/monitor-bus-tracking.sh
-```
-
-### **Step 8: Database Backup**
-
-```bash
-# Create backup script: /usr/local/bin/backup-mongodb.sh
-
-#!/bin/bash
-BACKUP_DIR="/backups/mongodb"
-DATE=$(date +"%Y%m%d_%H%M%S")
-
-# Backup MongoDB
-mongodump --uri="mongodb+srv://user:pass@cluster.mongodb.net/bus_tracking" \
-          --out="$BACKUP_DIR/backup_$DATE"
-
-# Keep only last 30 days of backups
-find $BACKUP_DIR -type d -mtime +30 -exec rm -rf {} \;
-```
-
-Add to crontab:
-```bash
-# Daily backup at 2 AM
-0 2 * * * /usr/local/bin/backup-mongodb.sh
-```
-
-### **Step 9: Performance Optimization**
-
-#### **9.1 Nginx Caching**
-
-Add to Nginx config:
-
-```nginx
-# Enable gzip compression
-gzip on;
-gzip_vary on;
-gzip_min_length 1000;
-gzip_types text/plain text/css text/xml text/javascript 
-           application/x-javascript application/xml+rss 
-           application/javascript application/json;
-
-# Cache control
-client_max_body_size 10M;
-client_body_buffer_size 128k;
-```
-
-#### **9.2 Database Indexing**
-
-```javascript
-// Create indexes in MongoDB for faster queries
-db.users.createIndex({ email: 1 });
-db.users.createIndex({ role: 1 });
-db.live_locations.createIndex({ bus_id: 1 });
-db.live_locations.createIndex({ timestamp: 1 });
-db.sos_alerts.createIndex({ timestamp: -1 });
-```
-
-### **Step 10: Deployment Checklist**
-
-- [ ] Domain registered and DNS configured
-- [ ] SSL certificate installed and working
-- [ ] Backend service running (check with `systemctl status`)
-- [ ] Frontend loaded without errors
-- [ ] API endpoints responding
-- [ ] Database connected
-- [ ] Monitoring scripts in place
-- [ ] Backup scripts configured
-- [ ] Firewall rules applied
-- [ ] Log rotation configured
-
-### **Step 11: Post-Deployment Testing**
-
-```bash
-# Test backend API
-curl -X GET https://bus-tracking.svpcet.edu.in/api/health
-curl -X POST https://bus-tracking.svpcet.edu.in/api/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{"identifier":"admin@svpcet.ac.in","password":"admin123","role":"admin"}'
-
-# Test frontend
-curl -X GET https://bus-tracking.svpcet.edu.in/index.html | head -20
-
-# Test SSL/TLS
-openssl s_client -connect bus-tracking.svpcet.edu.in:443
-```
-
-### **Step 12: Rollback Plan**
-
-```bash
-# If deployment fails, rollback to previous version:
-
-# Stop services
-sudo systemctl stop bus-tracking-backend
-sudo systemctl stop nginx
-
-# Restore from backup
-git checkout previous-tag
-# OR
-git reset --hard HEAD~1
-
-# Restart services
-sudo systemctl start bus-tracking-backend
-sudo systemctl start nginx
-sudo systemctl status bus-tracking-backend
-```
-
-### **Step 13: Scaling for Production**
-
-#### **Scale Backend (Multiple Workers)**
-
-```bash
-# Increase Gunicorn workers in gunicorn_config.py
-workers = 8  # Increased from 4
-```
-
-#### **Scale Frontend**
-
-- Deploy frontend to CDN (CloudFlare, AWS CloudFront)
-- Use edge locations for faster delivery
-- Enable gzip compression (already in Nginx config)
-
-#### **Scale Database**
-
-- MongoDB Atlas auto-scaling
-- Enable sharding for large datasets
-- Use read replicas for reporting queries
-
-### **Deployment Troubleshooting**
-
-**Issue: 502 Bad Gateway**
-```
-Check backend: systemctl status bus-tracking-backend
-Check Nginx proxy: sudo tail -f /var/log/nginx/bus-tracking-error.log
-Restart backend: sudo systemctl restart bus-tracking-backend
-```
-
-**Issue: SSL Certificate expires**
-```
-Renew: sudo certbot renew
-Check: sudo certbot certificates
-```
-
-**Issue: Database connection refused**
-```
-Check MongoDB: systemctl status mongod
-Check credentials in .env file
-Check firewall: sudo ufw status
-```
+Should return JSON with all 4 Nagpur routes.
 
 ---
 
-## �🔧 TROUBLESHOOTING
+## 11. Troubleshooting
 
-### **Issue: "Session expired" on map click**
+### Server won't start — bcrypt error
 
-**Diagnosis:**
-1. Press F12 → Console tab
-2. Paste code from `SESSION_DIAGNOSTIC.js`
-3. Check output
-
-**Solution:**
-- If localStorage is empty: Login again
-- If token exists but session expired: Refresh page once
-- If still failing: Clear cache with Ctrl+Shift+Delete
-
----
-
-### **Issue: Map not displaying**
-
-**Check:**
-1. Browser console for errors (F12)
-2. Verify Leaflet.js CDN is accessible
-3. Check map container exists: `<div id="fullMap"></div>`
-
-**Solution:**
-- Demo buses will display even if API fails
-- Map will show with sample locations
-
----
-
-### **Issue: Redirect loop on login**
-
-**Solution:**
 ```bash
-1. Clear browser cache (Ctrl+Shift+Delete)
-2. Clear localStorage: Press F12, Storage → Local Storage → Clear All
-3. Close browser completely
-4. Reopen and login again
+pip uninstall bcrypt -y
+pip install bcrypt==4.0.1
+pip install passlib[bcrypt]==1.7.4 --force-reinstall
+uvicorn main:app --reload --port 8000
 ```
 
----
+### Server won't start — aiofiles error
 
-### **Issue: Backend API connection error**
-
-**Check:**
-1. Backend is running: `uvicorn main:app --reload --port 8000`
-2. MongoDB connection string is correct
-3. Network has no firewall blocking port 8000
-
-**Solution:**
 ```bash
-# Restart backend
-cd backend
-python -m venv venv
-venv\Scripts\activate
-pip install -r requirements.txt
+pip install aiofiles==23.2.1
+```
+
+### MongoDB connection fails
+
+Check that your `MONGO_URL` in `.env` is correct. Test it:
+
+```python
+# Run: python -c "..."
+import asyncio, motor.motor_asyncio
+client = motor.motor_asyncio.AsyncIOMotorClient("YOUR_MONGO_URL")
+async def test():
+    await client.admin.command('ping')
+    print("Connected!")
+asyncio.run(test())
+```
+
+If this fails, verify your Atlas username, password, cluster hostname, and that your IP is whitelisted in Network Access.
+
+### Login says "Invalid credentials"
+
+The demo data is seeded on startup. If seeding failed (e.g. due to bcrypt error), no users exist in the database. Fix the bcrypt issue, stop the server, and restart — it seeds fresh data on every startup.
+
+### "Session expired" error on any dashboard
+
+1. Press F12 → Console tab — note the exact error
+2. If you see 401: your token expired — log out and log in again
+3. If you see 404: an API endpoint is missing — check `main.py` has `/api/admin/locations`
+4. If STATE.token is null: clear localStorage (F12 → Application → Local Storage → Clear All) and login again
+
+### Map not showing
+
+Leaflet.js loads from a CDN. If you are offline, the map tiles will not load. The bus markers and popups still work — only the background tile layer is missing. In a fully offline environment, you would need to self-host map tiles.
+
+### PowerShell permission error (`Access is denied`)
+
+Run PowerShell as Administrator: press Windows key → type PowerShell → right-click → Run as administrator.
+
+### Port 8000 already in use
+
+```bash
+# Find and kill the process using port 8000
+netstat -ano | findstr :8000          # Windows — note the PID
+taskkill /PID <PID_NUMBER> /F
+
+# Then restart
 uvicorn main:app --reload --port 8000
 ```
 
 ---
 
-### **Issue: Cannot login - "Invalid credentials"**
-
-**Default Users:**
-- **Admin:** admin@svpcet.ac.in / admin123
-- **Student:** 21BCE0001 / student123
-- **Driver:** driver@example.com / password123
-
-**Check:**
-1. Email and password exactly match above
-2. Role selected matches user type
-3. MongoDB has users collection
-
----
-
-## 📊 PROJECT STATISTICS
-
-| Metric | Value |
-|--------|-------|
-| **Total Lines of Code (Frontend)** | 1,300+ |
-| **Total Lines of Code (Backend)** | 1,147 |
-| **API Endpoints** | 35 |
-| **Test Cases** | 25 |
-| **Test Pass Rate** | 100% |
-| **Verification Checks** | 53 |
-| **Verification Pass Rate** | 92.5% |
-| **Frontend Pages** | 4 (index, dashboard, admin, driver) |
-| **Database Collections** | 7 |
-| **CSS Classes Defined** | 150+ |
-| **JavaScript Functions** | 45+ |
-
----
-
-## ✅ COMPLETION CHECKLIST
-
-- ✅ Complete authentication system
-- ✅ Real-time GPS tracking
-- ✅ Interactive Leaflet.js maps
-- ✅ Live location updates
-- ✅ Role-based access control
-- ✅ Session management with localStorage
-- ✅ Logout with proper cleanup
-- ✅ Error handling & recovery
-- ✅ Demo data fallback
-- ✅ All bugs fixed
-- ✅ All features tested
-- ✅ 100% API test pass rate
-- ✅ Comprehensive documentation
-
----
-
-## 🎓 LEARNING OUTCOMES
-
-**Issues Resolved:**
-1. ✅ Auto-redirect loop glitch
-2. ✅ Missing API endpoints
-3. ✅ Session recovery failures
-4. ✅ Map rendering issues
-5. ✅ Logout not clearing session
-6. ✅ localStorage key mismatches
-7. ✅ Browser cache conflicts
-8. ✅ 401 authorization errors
-
-**Technologies Implemented:**
-- Leaflet.js for interactive mapping
-- JWT for authentication
-- MongoDB async driver
-- FastAPI async endpoints
-- localStorage session management
-- Vanilla JavaScript routing
-- CSS Grid layouts
-- SVG path rendering
-
----
-
-## 📞 SUPPORT
-
-For issues or questions:
-1. Check browser console logs (F12)
-2. Run SESSION_DIAGNOSTIC.js for session debugging
-3. Run TEST_SUITE.py to verify system
-4. Check this guide's Troubleshooting section
-5. Review specific error details in project logs
-
----
-
-**Project Last Updated:** April 4, 2026  
-**Status:** ✅ PRODUCTION READY  
-**Version:** 1.0
+*For further help, open the browser console (F12), check the error message, and refer to the relevant section above.*

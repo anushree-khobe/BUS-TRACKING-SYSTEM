@@ -2,7 +2,8 @@
 # SVPCET BusTrack — FastAPI Backend (main.py)  v2.0
 # St. Vincent Pallotti College of Engineering & Technology, Nagpur
 # ─────────────────────────────────────────────────────────────────────
-
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
 from fastapi import FastAPI, HTTPException, Depends, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import OAuth2PasswordBearer
@@ -35,6 +36,22 @@ app = FastAPI(
     docs_url="/api/docs",
     redoc_url="/api/redoc",
 )
+# Serve frontend static files
+import os
+frontend_path = os.path.join(os.path.dirname(__file__), "..", "frontend")
+if os.path.exists(frontend_path):
+    app.mount("/static", StaticFiles(directory=frontend_path), name="static")
+
+@app.get("/", include_in_schema=False)
+async def serve_index():
+    return FileResponse(os.path.join(frontend_path, "index.html"))
+
+@app.get("/{page}.html", include_in_schema=False)
+async def serve_page(page: str):
+    file_path = os.path.join(frontend_path, f"{page}.html")
+    if os.path.exists(file_path):
+        return FileResponse(file_path)
+    return FileResponse(os.path.join(frontend_path, "index.html"))
 
 app.add_middleware(
     CORSMiddleware,

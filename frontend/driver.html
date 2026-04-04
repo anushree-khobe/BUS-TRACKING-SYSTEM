@@ -59,12 +59,10 @@ html,body{height:100%;font-family:'DM Sans',sans-serif;background:var(--dark);co
 .card-badge.red{background:rgba(255,68,85,.15);color:var(--red);}
 .card-badge.amber{background:rgba(255,176,32,.15);color:var(--amber);}
 .map-box{height:300px;border-radius:10px;overflow:hidden;position:relative;background:linear-gradient(135deg,#0d2016 0%,#112819 50%,#0a1e0f 100%);border:1px solid var(--border);}
-.bus-marker{position:absolute;transform:translate(-50%,-50%);background:var(--g3);color:#fff;border-radius:100px;padding:6px 14px;font-size:12px;font-weight:600;display:flex;align-items:center;gap:5px;box-shadow:0 0 0 6px rgba(26,171,85,.25);animation:busFloat 3s ease-in-out infinite;white-space:nowrap;cursor:pointer;transition:var(--transition);}
-.bus-marker:hover{transform:translate(-50%,-50%) scale(1.08);}
+.bus-marker{position:absolute;transform:translate(-50%,-50%);background:var(--g3);color:#fff;border-radius:100px;padding:6px 14px;font-size:12px;font-weight:600;display:flex;align-items:center;gap:5px;box-shadow:0 0 0 6px rgba(26,171,85,.25);animation:busFloat 3s ease-in-out infinite;white-space:nowrap;}
 @keyframes busFloat{0%,100%{box-shadow:0 0 0 6px rgba(26,171,85,.25);}50%{box-shadow:0 0 0 12px rgba(26,171,85,.1);}}
-.stop-dot-map{position:absolute;transform:translate(-50%,-50%);width:12px;height:12px;border-radius:50%;background:rgba(26,171,85,.4);border:2px solid rgba(26,171,85,.6);transition:var(--transition);}
-.stop-dot-map:hover{background:rgba(26,171,85,.8);transform:translate(-50%,-50%) scale(1.5);}
-.stop-label-map{position:absolute;transform:translate(-50%,-160%);font-size:9px;color:var(--text);font-weight:600;white-space:nowrap;background:rgba(6,15,9,.9);padding:3px 8px;border-radius:5px;box-shadow:0 2px 8px rgba(0,0,0,.4);}
+.stop-dot-map{position:absolute;transform:translate(-50%,-50%);width:10px;height:10px;border-radius:50%;background:rgba(26,171,85,.4);border:2px solid rgba(26,171,85,.6);}
+.stop-label-map{position:absolute;transform:translate(-50%,-160%);font-size:9px;color:var(--muted);white-space:nowrap;background:rgba(6,15,9,.8);padding:2px 6px;border-radius:4px;}
 .info-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);font-size:13px;}
 .info-row:last-child{border-bottom:none;}
 .info-key{color:var(--muted);}
@@ -330,27 +328,6 @@ document.getElementById('sidebarName').textContent  = name;
 
 const H = {'Content-Type':'application/json','Authorization':'Bearer '+token};
 
-// ── Page Navigation ──────────────────────────────────────────────────
-function showPage(id, el){
-  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
-  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
-  document.getElementById('page-'+id).classList.add('active');
-  if(el) el.classList.add('active');
-}
-
-// ── Toast ─────────────────────────────────────────────────────────────
-function toast(msg, type='success'){
-  const t = document.getElementById('toast');
-  t.textContent=(type==='success'?'✅ ':'⚠️ ')+msg;
-  t.className='toast show '+(type==='success'?'success':'error');
-  setTimeout(()=>t.classList.remove('show'),3500);
-}
-
-// ── Logout ────────────────────────────────────────────────────────────
-function logout(){
-  window.logout();
-}
-
 // ── Route & bus info ─────────────────────────────────────────────────
 const ROUTE_STOPS = {
   A:[{name:'Bardi Chowk',time:'7:10',x:15,y:75},{name:'Manewada',time:'7:22',x:28,y:62},{name:'Chatrapati Nagar',time:'7:35',x:42,y:50},{name:'Dharampeth',time:'7:45',x:55,y:40},{name:'Medical Square',time:'7:52',x:68,y:30},{name:'SVPCET Gate',time:'8:10',x:82,y:18}],
@@ -398,7 +375,12 @@ async function loadDriverInfo(){
           <div style="font-size:11px;color:var(--muted);">RETURN TIME</div>
           <div style="font-family:'Syne',sans-serif;font-size:18px;font-weight:700;">5:30 PM</div>
         </div>`;
-      updateRouteDisplay(routeId, stops, {x:35, y:55});
+      document.getElementById('routeStops').innerHTML = stops.map((s,i)=>`
+        <div class="stop-row">
+          <div class="stop-circle ${i===0?'current':i===stops.length-1?'done':''}">${i===0?'●':i===stops.length-1?'🏫':i+1}</div>
+          <div class="stop-name">${s.name}</div>
+          <div class="stop-time-label">${s.time} AM</div>
+        </div>`).join('');
 
       // Next stop
       document.getElementById('nextStopVal').textContent = stops[1]?.name||'—';
@@ -413,35 +395,21 @@ async function loadDriverInfo(){
 // ── Map ───────────────────────────────────────────────────────────────
 function renderDriverMap(routeId, busPos){
   const box = document.getElementById('driverMap');
-  if(!box) {
-    console.warn("❌ Driver map container not found");
-    return;
-  }
-  console.log("🗺️ Rendering driver map:", {routeId, busPos});
-  
+  if(!box) return;
   [...box.querySelectorAll('.bus-marker,.stop-dot-map,.stop-label-map,.svpcet-pin')].forEach(e=>e.remove());
   const stops = ROUTE_STOPS[routeId]||ROUTE_STOPS.A;
   const W=box.offsetWidth, H=box.offsetHeight;
   const svg=document.getElementById('driverMapSvg');
-  
   if(svg){
     const d=stops.map((s,i)=>`${i===0?'M':'L'} ${s.x/100*W} ${s.y/100*H}`).join(' ');
     svg.innerHTML=`<defs><linearGradient id="rg2" x1="0%" y1="100%" x2="100%" y2="0%"><stop offset="0%" stop-color="#12803f" stop-opacity=".5"/><stop offset="100%" stop-color="#22d46a" stop-opacity=".9"/></linearGradient></defs><path d="${d}" stroke="url(#rg2)" stroke-width="3" fill="none" stroke-dasharray="6,3"/>`;
   }
-  
-  // Calculate current stop index based on bus position
-  const progress = (busPos?.x - 10) / 70;
-  const currentStopIdx = Math.min(stops.length - 1, Math.max(0, Math.floor(progress * stops.length)));
-  
   stops.forEach((s,i)=>{
     const dot=document.createElement('div');
     dot.className='stop-dot-map';
     dot.style.left=s.x+'%';dot.style.top=s.y+'%';
-    if(i === currentStopIdx) dot.style.background='rgba(34,212,106,.8)';
-    if(i < currentStopIdx) dot.style.background='rgba(18,128,63,.8)';
     box.appendChild(dot);
-    
-    if(i===0||i===stops.length-1||i===currentStopIdx){
+    if(i===0||i===stops.length-1){
       const lbl=document.createElement('div');
       lbl.className='stop-label-map';
       lbl.style.left=s.x+'%';lbl.style.top=s.y+'%';
@@ -449,58 +417,14 @@ function renderDriverMap(routeId, busPos){
       box.appendChild(lbl);
     }
   });
-  
   const pin=document.createElement('div');
   pin.style.cssText=`position:absolute;left:82%;top:18%;transform:translate(-50%,-100%);background:#1aab55;color:#fff;font-size:10px;padding:4px 8px;border-radius:6px;font-weight:700;white-space:nowrap;`;
-  pin.textContent='🏫 SVPCET'; 
-  box.appendChild(pin);
-  
+  pin.textContent='🏫 SVPCET'; box.appendChild(pin);
   const bus=document.createElement('div');
   bus.className='bus-marker';
   bus.style.left=(busPos?.x||35)+'%';bus.style.top=(busPos?.y||55)+'%';
   bus.innerHTML='🚌 My Bus';
   box.appendChild(bus);
-  
-  console.log("✅ Driver map rendered with current stop index:", currentStopIdx);
-}
-
-// ── Update Schedule based on current position ──────────────────────
-function updateRouteDisplay(routeId, stops, busPos){
-  const progress = (busPos?.x - 10) / 70;
-  const currentStopIdx = Math.min(stops.length - 1, Math.max(0, Math.floor(progress * stops.length)));
-  
-  console.log("📍 Route update - Current stop index:", currentStopIdx, "Bus position:", busPos);
-  
-  // Calculate distance to next stops
-  const stopHtml = stops.map((s, i) => {
-    let status = '';
-    if(i < currentStopIdx) status = 'done';
-    else if(i === currentStopIdx) status = 'current';
-    
-    // Calculate approx distance to this stop (in km)
-    const stopProg = s.x / 100;
-    const distance = Math.abs(stopProg - (busPos?.x / 100)) * 22; // 22km total route
-    const timeToArrive = i >= currentStopIdx ? Math.round(distance / 30) : 0; // 30 km/h avg
-    
-    return `
-      <div class="stop-row">
-        <div class="stop-circle ${status}">
-          ${i < currentStopIdx ? '✓' : i === currentStopIdx ? '●' : i + 1}
-        </div>
-        <div class="stop-name">${s.name}</div>
-        <div class="stop-time-label">${s.time} AM</div>
-        ${i > currentStopIdx ? `<div style="font-size:11px;color:var(--amber);margin-left:auto;">~${timeToArrive}m</div>` : ''}
-        ${i === currentStopIdx ? `<div style="font-size:11px;color:var(--g4);margin-left:auto;font-weight:600;">← Now</div>` : ''}
-      </div>`;
-  }).join('');
-  
-  document.getElementById('routeStops').innerHTML = stopHtml;
-  
-  // Update next stop info in stats
-  if(currentStopIdx + 1 < stops.length){
-    document.getElementById('nextStopVal').textContent = stops[currentStopIdx + 1].name;
-    document.getElementById('nextStopTime').textContent = stops[currentStopIdx + 1].time + ' AM';
-  }
 }
 
 // ── GPS Broadcast ──────────────────────────────────────────────────────
@@ -537,13 +461,7 @@ async function sendGPS(){
   busPos.y = Math.min(85,Math.max(10,(1-(lat-LAT_MIN)/(LAT_MAX-LAT_MIN))*70+10));
 
   const routeId = document.getElementById('routeLabel').textContent||'A';
-  const stops = ROUTE_STOPS[routeId]||ROUTE_STOPS.A;
-  
-  // Update map rendering
   renderDriverMap(routeId, busPos);
-  
-  // Update route display with real position
-  updateRouteDisplay(routeId, stops, busPos);
 
   document.getElementById('gpsSpeed').textContent = Math.round(speed);
   document.getElementById('gpsUpdateTime').textContent = 'Updated '+new Date().toLocaleTimeString('en-IN');
@@ -637,7 +555,7 @@ function showPage(id,el){
   if(el) el.classList.add('active');
 }
 
-function logout(){ window.logout(); } // Call global logout from app.js
+function logout(){ localStorage.clear(); window.location.href='index.html'; }
 
 function toast(msg,type='success'){
   const t=document.getElementById('toast');
@@ -648,29 +566,6 @@ function toast(msg,type='success'){
 
 // ── Init ──────────────────────────────────────────────────────────────
 loadDriverInfo();
-
-// ── Initialize on page load ────────────────────────────────────
-document.addEventListener('DOMContentLoaded', () => {
-  setTimeout(() => {
-    try{
-      loadDriverInfo();
-    } catch(e){
-      console.log('Driver info will load when accessible:', e);
-    }
-  }, 800);
-});
-
-// ── Auto-refresh map every 3 seconds ────────────────────────────────
-setInterval(() => {
-  const routeId = document.getElementById('routeLabel')?.textContent || 'A';
-  const stops = ROUTE_STOPS[routeId] || ROUTE_STOPS.A;
-  if(broadcastInterval) {
-    renderDriverMap(routeId, busPos);
-    updateRouteDisplay(routeId, stops, busPos);
-  }
-}, 3000);
 </script>
-<script src="map-tracker.js"></script>
-<script src="app.js"></script>
 </body>
 </html>
