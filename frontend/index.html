@@ -478,16 +478,19 @@ async function doLogin(){
     const data = await res.json();
     if(!res.ok) throw new Error(data.detail || 'Login failed');
 
-    // Store token & user info
-    localStorage.setItem('token', data.access_token);
-    localStorage.setItem('role',  data.role);
-    localStorage.setItem('name',  data.name);
+    // Store token & user info (using app.js STORAGE_KEYS pattern)
+    localStorage.setItem('bustrack_access_token', data.access_token);
+    localStorage.setItem('bustrack_role', data.role);
+    const userObj = {id: data.user_id, name: data.name, role: data.role, extra: data.extra || {}};
+    localStorage.setItem('bustrack_user', JSON.stringify(userObj));
+    // Also store for backward compatibility
+    localStorage.setItem('name', data.name);
     localStorage.setItem('user_id', data.user_id);
     if(data.extra) localStorage.setItem('extra', JSON.stringify(data.extra));
 
     showAlert(`Welcome, ${data.name}! Redirecting…`, 'success');
     setTimeout(()=>{
-      const pages = {student:'dashboard.html', driver:'driver.html', admin:'admin.html'};
+      const pages = {student:'dashboard.htm', driver:'driver.html', admin:'admin.html'};
       window.location.href = pages[data.role];
     }, 1000);
   } catch(e){
@@ -595,11 +598,29 @@ document.addEventListener('keydown', e=>{
 });
 
 // ── Auto-redirect if already logged in ──────────────────────────────
-if(localStorage.getItem('token')){
-  const role = localStorage.getItem('role');
-  const pages={student:'dashboard.html',driver:'driver.html',admin:'admin.html'};
-  if(pages[role]) window.location.href = pages[role];
+// Clean up old localStorage keys if they exist
+if (localStorage.getItem('token')) {
+    localStorage.removeItem('token');
+}
+if (localStorage.getItem('role')) {
+    localStorage.removeItem('role');
+}
+
+// Use correct localStorage keys from app.js
+const token = localStorage.getItem('bustrack_access_token');
+const role = localStorage.getItem('bustrack_role');
+if (token && role) {
+    const pages = {
+        student: 'dashboard.htm',  // Note: .htm not .html
+        driver: 'driver.html',
+        admin: 'admin.html'
+    };
+    if (pages[role]) {
+        console.log(`🔄 Session found - redirecting to ${role} dashboard`);
+        window.location.href = pages[role];
+    }
 }
 </script>
+<script src="app.js"></script>
 </body>
 </html>

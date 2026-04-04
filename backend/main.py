@@ -601,6 +601,17 @@ async def get_all_locations(token=Depends(verify_token)):
         buses.append(doc_clean(doc))
     return {"buses": buses, "count": len(buses), "updated": datetime.utcnow().isoformat()}
 
+@app.get("/api/admin/locations")
+async def admin_get_locations(token=Depends(verify_token)):
+    """Admin: Get all live bus locations for mapping."""
+    if token.get("role") != "admin":
+        raise HTTPException(403, "Admin only")
+    db = get_db()
+    locations = []
+    async for doc in db.live_locations.find({}, {"_id": 0}):
+        locations.append(doc_clean(doc))
+    return {"locations": locations, "count": len(locations), "timestamp": datetime.utcnow().isoformat()}
+
 # ═══════════════════════════════════════════════════════════════════════
 #  ROUTES: ATTENDANCE (UID Card Scan)
 # ═══════════════════════════════════════════════════════════════════════
@@ -932,3 +943,205 @@ async def maps_token(token=Depends(verify_token)):
         "api_key": MAPMYINDIA_KEY or "DEMO_MODE",
         "note": "Add MAPMYINDIA_API_KEY to .env for live maps"
     }
+
+# ─── MAPMYINDIA ROUTES ──────────────────────────────────────────────
+# Import MapMyIndia integration functions
+try:
+    from mapmyindia_integration import (
+        reverse_geocode,
+        get_distance_and_route,
+        get_route_config,
+        get_all_routes,
+        calculate_distance,
+        find_nearest_stop,
+        ROUTES_CONFIG,
+        SVPCET_LAT,
+        SVPCET_LNG,
+    )
+except ImportError:
+    print("⚠️  MapMyIndia integration module not found")
+
+@app.get("/api/location/routes")
+async def get_routes_list(token=Depends(verify_token)):
+    """Get all configured bus routes."""
+    try:
+        return {
+            "routes": get_all_routes(),
+            "total_routes": len(ROUTES_CONFIG),
+            "campus": {"lat": SVPCET_LAT, "lng": SVPCET_LNG},
+        }
+    except Exception as e:
+        raise HTTPException(400, f"Error fetching routes: {str(e)}")
+
+@app.get("/api/location/routes/{route_id}")
+async def get_route_details(route_id: str, token=Depends(verify_token)):
+    """Get route details and stops."""
+    try:
+        route = get_route_config(route_id)
+        if not route:
+            raise HTTPException(404, f"Route {route_id} not found")
+        
+        return {
+            "route_id": route_id,
+            "name": route["name"],
+            "color": route["color"],
+            "stops": route["stops"],
+            "total_stops": len(route["stops"]),
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(400, f"Error fetching route: {str(e)}")
+
+@app.post("/api/location/geocode")
+async def reverse_geocode_location(coords: LocationUpdate, token=Depends(verify_token)):
+    """Convert GPS coordinates to address using MapMyIndia."""
+    try:
+        result = await reverse_geocode(coords.latitude, coords.longitude)
+        
+        if result:
+            return {
+                "address": result.formatted_address,
+                "city": result.city,
+                "state": result.state,
+                "coordinates": {"lat": result.latitude, "lng": result.longitude},
+            }
+        else:
+            return {
+                "address": "Address lookup unavailable",
+                "coordinates": {"lat": coords.latitude, "lng": coords.longitude},
+            }
+    except Exception as e:
+        raise HTTPException(400, f"Geocoding error: {str(e)}")
+
+@app.post("/api/location/distance")
+async def calculate_route_distance(
+    origin_lat: float,
+    origin_lng: float,
+    dest_lat: float,
+    dest_lng: float,
+    token=Depends(verify_token)
+):
+    """Calculate distance between two coordinates."""
+    try:
+        distance_data = await get_distance_and_route(origin_lat, origin_lng, dest_lat, dest_lng)
+        
+        if distance_data:
+            return {
+                "distance_km": distance_data["distance_km"],
+                "distance_meters": distance_data["distance_meters"],
+                "duration_seconds": distance_data["duration_seconds"],
+                "estimated_minutes": int(distance_data["duration_seconds"] / 60),
+                "status": distance_data.get("status", "estimated"),
+            }
+        else:
+            simple_dist = calculate_distance(origin_lat, origin_lng, dest_lat, dest_lng)
+            return {
+                "distance_km": simple_dist,
+                "distance_meters": int(simple_dist * 1000),
+                "estimated_minutes": int(simple_dist * 2),
+                "status": "estimated",
+            }
+    except Exception as e:
+        raise HTTPException(400, f"Distance calculation error: {str(e)}")
+
+@app.get("/api/location/nearest-stops/{route_id}")
+async def nearest_stops_on_route(
+    route_id: str,
+    latitude: float,
+    longitude: float,
+    token=Depends(verify_token)
+):
+    """Find nearest bus stops on a given route."""
+    try:
+        nearest = find_nearest_stop(latitude, longitude, route_id)
+        
+        if nearest:
+            return {
+                "route_id": route_id,
+                "nearest_stop": nearest,
+                "distance_km": nearest.get("distance_km", 0),
+            }
+        else:
+            raise HTTPException(404, f"No stops found for route {route_id}")
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(400, f"Error finding nearest stop: {str(e)}")
+
+@app.post("/api/admin/tracking/broadcast")
+async def broadcast_bus_location(location: LocationUpdate, token=Depends(verify_token)):
+    """Broadcast bus location to all connected clients (real-time tracking)."""
+    db = get_db()
+    
+    try:
+        # Get address using reverse geocoding
+        address = "Live location"
+        try:
+            geocode_result = await reverse_geocode(location.latitude, location.longitude)
+            if geocode_result:
+                address = geocode_result.formatted_address
+        except:
+            pass  # Use default if geocoding fails
+        
+        # Update in database
+        update_data = {
+            "bus_id": location.bus_id,
+            "driver_id": location.driver_id,
+            "route_id": location.route_id,
+            "latitude": location.latitude,
+            "longitude": location.longitude,
+            "address": address,
+            "speed": location.speed,
+            "heading": location.heading,
+            "status": "on_route",
+            "timestamp": datetime.utcnow(),
+        }
+        
+        result = await db.live_locations.update_one(
+            {"bus_id": location.bus_id},
+            {"$set": update_data},
+            upsert=True
+        )
+        
+        return {
+            "success": True,
+            "bus_id": location.bus_id,
+            "address": address,
+            "altitude": "broadcasted",
+        }
+    except Exception as e:
+        raise HTTPException(400, f"Broadcast error: {str(e)}")
+
+@app.get("/api/admin/summary/locations")
+async def location_summary(token=Depends(verify_token)):
+    """Get summary of all bus locations for dashboard."""
+    db = get_db()
+    
+    try:
+        locations = await db.live_locations.find().to_list(None)
+        
+        if not locations:
+            return {
+                "total_buses": 0,
+                "active_buses": 0,
+                "average_speed": 0,
+                "locations": [],
+            }
+        
+        # Process locations
+        clean_locations = [doc_clean(loc) for loc in locations]
+        speeds = [loc.get("speed", 0) for loc in clean_locations]
+        avg_speed = sum(speeds) / len(speeds) if speeds else 0
+        
+        return {
+            "total_buses": len(clean_locations),
+            "active_buses": len([l for l in clean_locations if l.get("status") == "on_route"]),
+            "average_speed": round(avg_speed, 2),
+            "locations": clean_locations,
+            "timestamp": datetime.utcnow().isoformat(),
+        }
+    except Exception as e:
+        raise HTTPException(400, f"Summary error: {str(e)}")
+
+    

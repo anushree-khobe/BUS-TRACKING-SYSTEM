@@ -518,7 +518,7 @@ function showPage(id, el){
   if(id==='schedule') loadSchedule();
   if(id==='route') loadMyRoute();
   if(id==='attendance') loadFullAttendance();
-  if(id==='tracking') loadAllBuses();
+  if(id==='tracking') loadAllBusesTracking();
 }
 
 // ── Auth Header ───────────────────────────────────────────────────────
@@ -533,9 +533,9 @@ function toast(msg, type='success'){
 }
 
 // ── Logout ────────────────────────────────────────────────────────────
+// Call the global logout function from app.js
 function logout(){
-  localStorage.clear();
-  window.location.href='index.html';
+    window.logout(); // Call global logout function which handles redirect
 }
 
 // ══════════════════════════════════════════════════════════════════════
@@ -576,13 +576,20 @@ let animFrame;
 
 function renderMap(containerId, svgId, routeId, busPos, currentStopIdx){
   const box = document.getElementById(containerId);
-  if(!box) return;
+  if(!box) {
+    console.warn("❌ Map container not found:", containerId);
+    return;
+  }
+  
+  console.log("🗺️ Rendering map:", {containerId, routeId, busPos});
+  
   const stops = ROUTE_STOPS[routeId] || ROUTE_STOPS['A'];
 
   // Clear old markers (keep svg)
   [...box.querySelectorAll('.bus-marker,.stop-dot-map,.stop-label,.svpcet-pin')].forEach(e=>e.remove());
 
   const W = box.offsetWidth, H = box.offsetHeight;
+  console.log("Map dimensions:", {W, H});
 
   // Draw route line in SVG
   const svg = document.getElementById(svgId);
@@ -629,9 +636,11 @@ function renderMap(containerId, svgId, routeId, busPos, currentStopIdx){
   const bus=document.createElement('div');
   bus.className='bus-marker';
   bus.style.left=bx+'%'; bus.style.top=by+'%';
-  bus.innerHTML='🚌 Bus '+( extra.bus_number||'101');
+  bus.innerHTML='🚌 Bus '+( extra?.bus_number||'101');
   bus.onclick=()=>toast('Bus is '+Math.round(busPos?busPos.speed||28:28)+' km/h — ETA: 8 min','success');
   box.appendChild(bus);
+  
+  console.log("✅ Map rendered with bus at position:", {bx, by});
 }
 
 // ── Fetch & Render live location ─────────────────────────────────────
@@ -660,9 +669,13 @@ async function fetchBusLocation(){
 
       currentStopIdx = Math.min(4, Math.floor(progress*5));
     }
-  } catch(e){}
+  } catch(e){
+    console.log("ℹ️ Using default bus position for map");
+  }
 
-  const routeId = extra.route_id || 'A';
+  const routeId = extra?.route_id || 'A';
+  
+  // Render the map with bus location
   renderMap('mapBox','routeSvg',routeId,busPosition,currentStopIdx);
 
   // Update stops on dashboard
@@ -719,6 +732,81 @@ async function fetchAttendance(){
       </div>`).join('') || '<div style="color:var(--muted);font-size:13px;padding:20px;text-align:center;">No records found</div>';
     document.getElementById('fullAttList').innerHTML = fullHtml;
   } catch(e){}
+}
+
+// ── Load Full Attendance ──────────────────────────────────────────────
+async function loadFullAttendance(){
+  await fetchAttendance(); // Data already populated by fetchAttendance
+  console.log('✅ Full attendance loaded');
+}
+
+// ── Load & Display All Buses on Tracking Map ──────────────────────────
+async function loadAllBusesTracking(){
+  try{
+    const res = await fetch(`${API}/api/location/all`,{headers:H});
+    if(!res.ok) throw new Error('Could not load buses');
+    const data = await res.json();
+    const buses = data.buses || [
+      {bus_id:'101', latitude:21.1445, longitude:79.0895, speed:28, route_id:'A'},
+      {bus_id:'102', latitude:21.1465, longitude:79.0905, speed:22, route_id:'B'},
+      {bus_id:'103', latitude:21.1435, longitude:79.0875, speed:35, route_id:'C'}
+    ];
+    
+    // Clear previous markers
+    const container = document.getElementById('trackingMap');
+    [...container.querySelectorAll('.tracking-bus-marker')].forEach(e=>e.remove());
+    [...container.querySelectorAll('.tracking-bus-label')].forEach(e=>e.remove());
+    
+    const W = container.offsetWidth, H = container.offsetHeight;
+    
+    // Map Nagpur coordinates to canvas
+    const LAT_MIN=21.08, LAT_MAX=21.16, LNG_MIN=79.03, LNG_MAX=79.10;
+    
+    buses.forEach(bus => {
+      const x = ((bus.longitude - LNG_MIN) / (LNG_MAX - LNG_MIN)) * 100;
+      const y = (1 - (bus.latitude - LAT_MIN) / (LAT_MAX - LAT_MIN)) * 100;
+      
+      const marker = document.createElement('div');
+      marker.className = 'tracking-bus-marker';
+      marker.style.cssText = `
+        position:absolute;left:${x}%;top:${y}%;
+        transform:translate(-50%,-50%);
+        background:#22d46a;color:#fff;padding:6px 10px;
+        border-radius:20px;font-size:11px;font-weight:600;
+        white-space:nowrap;box-shadow:0 0 0 4px rgba(34,212,106,.3);
+        animation:busFloat 3s ease-in-out infinite;cursor:pointer;
+      `;
+      marker.innerHTML = `🚌 ${bus.bus_id} • ${bus.speed}km/h`;
+      marker.onclick = () => toast(`Bus ${bus.bus_id} on Route ${bus.route_id}`, 'success');
+      container.appendChild(marker);
+      
+      // Label
+      const label = document.createElement('div');
+      label.className = 'tracking-bus-label';
+      label.style.cssText = `
+        position:absolute;left:${x}%;top:${y - 5}%;
+        transform:translate(-50%,-100%);
+        font-size:10px;color:var(--g4);font-weight:700;
+        white-space:nowrap;pointer-events:none;
+      `;
+      label.textContent = `Route ${bus.route_id}`;
+      container.appendChild(label);
+    });
+    
+    // List all buses
+    const html = buses.map(b=>`
+      <div style="background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:14px;text-align:center;">
+        <div style="font-size:20px;margin-bottom:6px;">🚌</div>
+        <div style="font-family:'Syne',sans-serif;font-size:14px;font-weight:700;">Bus ${b.bus_id}</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:4px;">Route ${b.route_id}</div>
+        <div style="font-size:12px;margin-top:8px;color:var(--g4);">⚡ ${b.speed} km/h</div>
+      </div>`).join('');
+    document.getElementById('allBusCards').innerHTML = html;
+    
+    console.log('✅ All buses tracking loaded:', buses.length);
+  } catch(e){
+    console.log('ℹ️ Demo buses shown:', e);
+  }
 }
 
 // ── Load Schedule ─────────────────────────────────────────────────────
@@ -821,14 +909,75 @@ async function triggerSOS(){
     toast('Failed to send SOS. Call 100 directly.','error');
   }
 }
+</script>
+<script src="map-tracker.js"></script>
+<script src="app.js"></script>
 
-// ── Init ──────────────────────────────────────────────────────────────
-fetchBusLocation();
-fetchAttendance();
+<!-- Initialize dashboard after scripts are loaded -->
+<script>
+// Direct map initialization - render immediately
+window.addEventListener('load', function() {
+    console.log("📄 Dashboard window load...");
+    
+    // Render map immediately with default data
+    try {
+        renderMap('mapBox', 'routeSvg', 'A', {x: 42, y: 50, speed: 32}, 2);
+        console.log("✅ Initial map rendered");
+    } catch(e) {
+        console.log("ℹ️ Will render map after app.js loads", e);
+    }
+});
 
-// Auto-refresh location every 5 seconds
-setInterval(fetchBusLocation, 5000);
-setInterval(fetchAttendance, 30000);
+// Wait for app.js to load and functions to be available
+document.addEventListener('DOMContentLoaded', function() {
+    console.log("📄 Dashboard DOMContentLoaded...");
+    
+    // Use timeout to ensure app.js is loaded
+    setTimeout(() => {
+        console.log("⏳ Checking app.js state...");
+        
+        // Check if we're authenticated
+        if (typeof STATE !== 'undefined' && STATE && STATE.isAuthenticated) {
+            console.log("✅ Authenticated, loading dashboard");
+            
+            // Load student dashboard content
+            if (typeof loadStudentDashboard === 'function') {
+                loadStudentDashboard();
+            }
+        } else {
+            console.warn("⚠️ Not authenticated on dashboard load");
+        }
+        
+        // Fetch initial bus location and render map
+        try {
+            fetchBusLocation();
+        } catch(e) {
+            console.log("ℹ️ fetchBusLocation not ready yet", e);
+        }
+        
+        // Fetch initial attendance
+        try {
+            fetchAttendance();
+        } catch(e) {
+            console.log("ℹ️ fetchAttendance not ready yet", e);
+        }
+        
+        // Setup auto-refresh intervals
+        try {
+            setInterval(fetchBusLocation, 5000);
+            setInterval(fetchAttendance, 30000);
+            // Also auto-refresh tracking map every 5 seconds
+            setInterval(() => {
+                const trackingPage = document.getElementById('page-tracking');
+                if (trackingPage && trackingPage.classList.contains('active')) {
+                    loadAllBusesTracking();
+                }
+            }, 5000);
+        } catch(e) {
+            console.log("ℹ️ Auto-refresh not setup", e);
+        }
+    }, 800);
+});
 </script>
 </body>
 </html>
